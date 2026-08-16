@@ -1,6 +1,6 @@
 # 开发与发布
 
-本页说明 TeXLeaf `0.7.1` 的源码结构、验证门禁、跨平台验收和 GitHub Release 流程。贡献代码前请同时阅读 [[片段与模板|Snippets-and-Templates]]、[[文献与 Zotero|References-and-Zotero]] 和 [[Math Preview|Math-Preview]]，避免破坏已经明确的产品边界。
+本页说明 TeXLeaf `0.7.2` 的源码结构、验证门禁、跨平台验收和 Marketplace/GitHub Release 流程。贡献代码前请同时阅读 [[片段与模板|Snippets-and-Templates]]、[[文献与 Zotero|References-and-Zotero]]、[[Math Preview|Math-Preview]] 和 [[致谢与联合开发|Acknowledgements-and-Development]]，避免破坏已经明确的产品边界。
 
 ## 环境要求
 
@@ -112,7 +112,7 @@ Worker 与 extension 分别 bundle；VSIX 中不包含 `src/`、`test/` 或 node
 - Zotero JSON-RPC/Local API、library、导出与错误映射；
 - Math Preview 扫描、宏、光标、SVG、主题和布局。
 
-测试数量会随版本增加，不应在 Wiki 固定为永久不变的数字；0.7.1 发布候选应以当次 `pnpm test` 的全绿结果为准。
+测试数量会随版本增加，不应在 Wiki 固定为永久不变的数字；0.7.2 发布候选应以当次 `pnpm test` 的全绿结果为准。
 
 ### Bundle smoke
 
@@ -215,23 +215,23 @@ Linux 也应至少在一个常见发行版/桌面会话做安装、片段、引�
 - 输出 SVG 仍拒绝脚本、事件属性、外部 URL 和 foreignObject；
 - 并发保存、恢复、Sync 与 bibliography 写入仍有 revision/版本校验；
 - `THIRD_PARTY_NOTICES.md` 和 `licenses/Apache-2.0.txt` 与 bundle 依赖一致；
-- 没有复制 Ultra Math Preview、Hyperscopes Booster 或其他项目的源码/资源；
+- README、Wiki 致谢与 `THIRD_PARTY_NOTICES.md` 能准确区分产品灵感、实际发行依赖和相应许可证；
 - `LICENSE`、第三方 notice 和模板隐私清理完整。
 
 ## Release 检查清单
 
-1. 更新 `package.json` 版本为 `0.7.1`，同步 README/CHANGELOG；
+1. 更新 `package.json` 版本为 `0.7.2`，同步 README/CHANGELOG；
 2. 确认 README 只按片段、文献、预览三部分描述；
 3. 检查出厂 article 模板使用 `\bibliographystyle{alpha}`；
 4. 运行 `pnpm install --frozen-lockfile`（CI/干净环境）；
 5. 运行 `pnpm run release:verify`；
 6. 完成 Windows、macOS、Linux 对应的自动/人工验收；
-7. 运行 `pnpm run package` 生成 `texleaf-0.7.1.vsix`；
+7. 运行 `pnpm run package` 生成 `texleaf-0.7.2.vsix`；
 8. 用 `vsce ls --no-dependencies` 或解包检查 VSIX 清单；
 9. 确认不包含 `src/`、`test/`、`.git/`、node_modules 散目录、旧 VSIX、日志或用户数据；
 10. 在全新隔离 Profile 安装**最终 VSIX**再做一次管理器、citation 和 Math Preview 冒烟；
 11. 记录文件大小和 SHA-256；
-12. 提交可审阅的源码变更，创建签名/普通 tag `v0.7.1`；
+12. 提交可审阅的源码变更，创建签名/普通 tag `v0.7.2`；
 13. 推送源码分支和 tag；
 14. 创建 GitHub Release，把 VSIX 作为 Release asset 上传；
 15. 下载 Release 资产复核哈希和安装。
@@ -252,18 +252,18 @@ out/
 
 - Git commit：TypeScript、package/lockfile、模板、测试、README、许可证；
 - Git tag：对应可复现版本；
-- GitHub Release：`texleaf-0.7.1.vsix`、release notes，可选哈希；
+- GitHub Release：`texleaf-0.7.2.vsix`、release notes，可选哈希；
 - 不把 VSIX 通过 Git LFS 或普通 Git 放进源码历史；
 - 不把本地 `dist/` 当作源码提交。
 
 示例（确认仓库、tag 和权限后执行）：
 
 ```bash
-git tag v0.7.1
+git tag v0.7.2
 git push origin main
-git push origin v0.7.1
-gh release create v0.7.1 texleaf-0.7.1.vsix \
-  --title "TeXLeaf 0.7.1" \
+git push origin v0.7.2
+gh release create v0.7.2 texleaf-0.7.2.vsix \
+  --title "TeXLeaf 0.7.2" \
   --notes-file RELEASE_NOTES.md
 ```
 
@@ -284,7 +284,7 @@ git clone https://github.com/zhangxh-math/texleaf.wiki.git texleaf.wiki
 # 将 .wiki-publish/*.md 放入 texleaf.wiki/
 cd texleaf.wiki
 git add Home.md _Sidebar.md *.md
-git commit -m "Document TeXLeaf 0.7.1"
+git commit -m "Document TeXLeaf 0.7.2"
 git push origin master
 ```
 

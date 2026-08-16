@@ -3,10 +3,10 @@
 在 VS Code Settings 中搜索：
 
 ```text
-@ext:local-lab.texleaf
+@ext:zhangxh-math.texleaf
 ```
 
-TeXLeaf `0.7.1` 的 38 个用户可见设置只分为三组：
+TeXLeaf `0.7.2` 的 38 个用户可见设置只分为三组：
 
 1. **TeXLeaf · 片段**：22 项；
 2. **TeXLeaf · 文献**：9 项；
@@ -147,7 +147,7 @@ TeXLeaf 为 LaTeX/TeX 贡献以下**默认值**：
 }
 ```
 
-TeXLeaf 不能选择性删除另一扩展的候选；不要设置 `editor.suggest.showReferences: false`，否则会同时隐藏 TeXLeaf 文献和其他 Reference 补全。详见 [[文献与 Zotero#与-LaTeX-Workshop-及其他补全共存|References-and-Zotero]]。
+TeXLeaf 不能选择性删除另一扩展的候选；不要设置 `editor.suggest.showReferences: false`，否则会同时隐藏 TeXLeaf 文献和其他 Reference 补全。详见 [[文献与 Zotero|References-and-Zotero#与-LaTeX-Workshop-及其他补全共存]]。
 
 ## 命令
 

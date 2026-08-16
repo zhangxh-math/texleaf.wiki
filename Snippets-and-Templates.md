@@ -1,6 +1,6 @@
 # 片段与模板
 
-TeXLeaf `0.7.1` 的“片段”部分包括：
+TeXLeaf `0.7.2` 的“片段”部分包括：
 
 - 当前 VS Code Profile 内的 212 条默认 Snippet；
 - 四个可编辑的整篇 TeX 模板；
@@ -248,11 +248,26 @@ TeXLeaf 会把有效、已保存且序列化 envelope 不超过 256 KiB 的内�
 - revision 3 只把仍与旧出厂记录一致的 13 个定理规则改为带反斜杠的自动 trigger，例如 `thm` → `\thm`、`def` → `\dfn`；
 - 已修改、禁用或删除的用户选择不会被后续启动重新覆盖。
 
+### 从旧 Publisher 身份升级
+
+Marketplace 首发把扩展身份从 `local-lab.texleaf` 调整为 `zhangxh-math.texleaf`，因此 VS Code 会把它们视为两个扩展。为避免旧版未保存内容、命令重复注册和跨身份存储丢失，建议按以下顺序迁移：
+
+1. 在旧版保存所有修改，并运行 **TeXLeaf: 导出片段** 留一个人工备份；
+2. 如果修改过模板，在旧版管理器逐项保留名称、trigger、说明和完整正文；
+3. 安装新版；检测到旧版仍启用时，新版会暂停完整激活；
+4. **禁用但暂时不要卸载** `local-lab.texleaf`，然后执行 **Developer: Reload Window**；
+5. 新版只在 `globalStorage/zhangxh-math.texleaf/texleaf-snippets.jsonc` 尚不存在、旧 JSONC 严格校验通过且复制期间没有变化时，尝试从同一 Profile 的旧目录逐字节复制；
+6. 旧文件不会被移动、修改或删除。检查新管理器中的自定义 Snippet，并按需重建旧身份下的自定义模板；
+7. 全部确认无误后再卸载旧版，让新身份重新建立自己的 Settings Sync 基线。
+
+旧模板 catalog 与旧 Snippet Sync 元数据属于旧扩展身份的私有 `globalState`，VS Code 公共 API 不允许新版直接读取。未修改的四个工厂模板会由新版创建；自定义模板需要在上述流程中手工保留和重建。不同 Profile、Stable/Insiders、SSH、WSL 与 Dev Container 可能有各自的扩展宿主和存储，需要分别检查。
+
 **TeXLeaf: 恢复默认片段** 会先要求确认、检查未保存内容、创建备份，再恢复当前版本完整工厂库。模板页有独立恢复入口。
 
 ## 下一步
 
 - 编写自定义规则：[[Snippet 格式|Snippet-Format]]
 - 查看全部设置：[[配置参考|Configuration]]
+- 查看片段灵感与联合开发说明：[[致谢与联合开发|Acknowledgements-and-Development]]
 - 片段未展开或管理器保存失败：[[故障排查|Troubleshooting]]
 - 返回：[[首页|Home]]

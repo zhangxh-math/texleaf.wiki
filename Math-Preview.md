@@ -1,6 +1,6 @@
 # Math Preview
 
-TeXLeaf `0.7.1` 内置活动公式预览。它使用随 VSIX 离线打包的 MathJax `4.1.3` 和 New Computer Modern SVG 字体，不依赖 Ultra Math Preview、Hyperscopes Booster、网络 CDN 或 LaTeX 编译器。
+TeXLeaf `0.7.2` 内置活动公式预览。它的产品方向受到 [Ultra Math Preview](https://github.com/yfzhao20/vscode-ultra-math-preview) 与 [hscopes-booster](https://github.com/yfzhao20/hscopes-booster) 启发；当前版本使用随 VSIX 提供的 MathJax `4.1.3` 和 New Computer Modern SVG 字体渲染活动公式。更完整的来源说明见 [[致谢与联合开发|Acknowledgements-and-Development]]。
 
 预览只读当前活动公式，不修改 TeX 文档、字符偏移、选择区或撤销历史。
 
@@ -178,13 +178,13 @@ cursor 预览使用 Monaco decoration 的固定 `::before` 兼容层，因为 VS
 - decoration 没有可靠点击回调；
 - 不能在保持 TextEditor 光标、选择、折叠、撤销和诊断语义的同时，把源码范围替换成可点击 MathJax 部件。
 
-因此 TeXLeaf 不实现 Overleaf/Obsidian 式“光标离开后原地变公式、点击恢复源码”的整篇所见即所得，也不内置 PDF Webview 或 Custom Editor 冒充该功能。需要 PDF 编译和 SyncTeX 时，请继续使用 LaTeX Workshop 或自己的构建工具。
+因此 TeXLeaf 专注于不改变源码语义的活动公式预览，不提供“光标离开后原地变公式、点击恢复源码”的整篇所见即所得替换，也不内置 PDF Webview 或 Custom Editor。需要 PDF 编译和 SyncTeX 时，请继续使用 LaTeX Workshop 或自己的构建工具。
 
 ## 与其他预览扩展共存
 
 - 默认使用 `cursor`，避免重复 Hover；
 - 若 LaTeX Workshop Hover 仍重叠，保持 TeXLeaf `cursor` 或关闭其中一方 Hover；
-- TeXLeaf 不安装、调用或读取 Ultra Math Preview/Hyperscopes Booster；
+- 如果同时启用其他公式预览扩展，应选择其中一个 cursor/hover 入口，避免重复卡片；
 - 两个 cursor decoration 同时存在时，分别关闭其中一个扩展的预览总开关；
 - 主题透明度不会传入 TeXLeaf 卡片背景，但主题或 VS Code 更新仍可能影响 decoration 定位。
 
@@ -192,7 +192,7 @@ cursor 预览使用 Monaco decoration 的固定 `::before` 兼容层，因为 VS
 
 | 症状 | 处理 |
 | --- | --- |
-| 只有圆角空框 | 运行刷新命令；确认当前是 0.7.1；查看 Output 中 MathJax/资产错误 |
+| 只有圆角空框 | 运行刷新命令；确认当前是 0.7.2；查看 Output 中 MathJax/资产错误 |
 | 深色公式模糊 | 检查 VS Code zoom/系统缩放；切换默认主题比较；不要用全局 CSS 给 SVG 加 stroke |
 | 卡片遮住相邻行 | 增加公式附近空白行，改用 `hover`，或显式 `above`/`below` |
 | 行间公式右端被裁切 | 这是保持 opening 对齐的已知边界；可降低 `scale` 或临时横向滚动 |
@@ -208,4 +208,5 @@ cursor 预览使用 Monaco decoration 的固定 `::before` 兼容层，因为 VS
 - [[配置参考|Configuration]]
 - [[片段与模板|Snippets-and-Templates]]
 - [[开发与发布|Development-and-Release]]
+- [[致谢与联合开发|Acknowledgements-and-Development]]
 - [[首页|Home]]

@@ -1,4 +1,4 @@
-## TeXLeaf 0.7.1
+## TeXLeaf 0.7.2
 
 **开始**
 
@@ -21,6 +21,7 @@
 
 **贡献与发布**
 
+- [[致谢与联合开发|Acknowledgements-and-Development]]
 - [[开发与发布|Development-and-Release]]
 - [源码仓库](https://github.com/zhangxh-math/texleaf)
 - [Releases](https://github.com/zhangxh-math/texleaf/releases)

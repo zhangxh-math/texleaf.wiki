@@ -1,12 +1,12 @@
 # 故障排查
 
-本页按“片段、文献、预览”三部分排查 TeXLeaf `0.7.1`。多数问题可以通过确认文件作用域、设置覆盖、第三方扩展和 **Output → TeXLeaf** 日志定位。
+本页按“片段、文献、预览”三部分排查 TeXLeaf `0.7.2`。多数问题可以通过确认文件作用域、设置覆盖、第三方扩展和 **Output → TeXLeaf** 日志定位。
 
 ## 先做这六步
 
-1. 确认安装的是 GitHub Release 中的 `texleaf-0.7.1.vsix`，不是旧本地构建。
+1. 确认安装的是 Marketplace 中的 `zhangxh-math.texleaf`，或 GitHub Release 中的 `texleaf-0.7.2.vsix`，不是旧本地构建。
 2. 运行 **Developer: Reload Window**。
-3. 在 Settings 搜索 `@ext:local-lab.texleaf`，检查目标功能总开关。
+3. 在 Settings 搜索 `@ext:zhangxh-math.texleaf`，检查目标功能总开关。
 4. 检查设置右侧齿轮的“Modified in”来源；工作区/语言设置可能覆盖用户设置。
 5. 打开 **View → Output**，选择 **TeXLeaf**，复现一次问题。
 6. 若怀疑扩展冲突，在临时 Profile 或通过 **Help: Start Extension Bisect** 比较。
@@ -80,7 +80,7 @@ left/right 智能 Enter 只处理唯一、顶层、安全配对。遇到嵌套 p
 
 ### 一直显示“正在载入”
 
-- 先升级到 0.7.1；
+- 先升级到 0.7.2；
 - 运行 **Developer: Reload Window**；
 - 打开 **Developer: Toggle Developer Tools**，查看 Webview CSP/脚本错误；
 - 检查 Profile 是否允许扩展 globalStorage 写入；
@@ -173,7 +173,7 @@ article 模板参考文献样式应是 `alpha`。Beamer 中的 `\theoremstyle{pl
 
 `127.0.0.1` 指扩展宿主所在网络命名空间。确认 TeXLeaf 安装在本地 UI 一侧；若它只安装/运行在 Remote，则端口指远程机器/容器，本机 Zotero 不可达。Codespaces 浏览器环境不能假设访问桌面 Zotero。
 
-更多边界见 [[文献与 Zotero#WSL、Remote-SSH、Dev-Container-与-Codespaces|References-and-Zotero]]。
+更多边界见 [[文献与 Zotero|References-and-Zotero#wslremote-sshdev-container-与-codespaces]]。
 
 ## 仍然出现 citation key 候选
 
@@ -190,7 +190,7 @@ TeXLeaf 不能从 VS Code 合并后的列表中删除另一个扩展的候选。
 }
 ```
 
-不要用 `editor.suggest.showReferences=false`，它会同时隐藏 TeXLeaf citation 和 `\ref` 等 Reference 补全。完整解释见 [[文献与 Zotero#与-LaTeX-Workshop-及其他补全共存|References-and-Zotero]]。
+不要用 `editor.suggest.showReferences=false`，它会同时隐藏 TeXLeaf citation 和 `\ref` 等 Reference 补全。完整解释见 [[文献与 Zotero|References-and-Zotero#与-LaTeX-Workshop-及其他补全共存]]。
 
 ## Zotero 导入失败或重复
 
@@ -217,7 +217,7 @@ TeXLeaf 不能从 VS Code 合并后的列表中删除另一个扩展的候选。
 
 ## 只有空框或公式模糊
 
-0.7.1 使用 Base64 `data:` URI 给 cursor decoration，避免 Windows `MAX_PATH` 造成生成了 SVG 却加载为空框。若仍为空：
+0.7.2 使用 Base64 `data:` URI 给 cursor decoration，避免 Windows `MAX_PATH` 造成生成了 SVG 却加载为空框。若仍为空：
 
 - 确认不是旧 VSIX；
 - 刷新预览并 Reload Window；
