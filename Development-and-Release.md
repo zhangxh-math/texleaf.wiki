@@ -1,6 +1,6 @@
 # 开发与发布
 
-本页说明 TeXLeaf `0.7.2` 的源码结构、验证门禁、跨平台验收和 Marketplace/GitHub Release 流程。贡献代码前请同时阅读 [[片段与模板|Snippets-and-Templates]]、[[文献与 Zotero|References-and-Zotero]]、[[Math Preview|Math-Preview]] 和 [[致谢与联合开发|Acknowledgements-and-Development]]，避免破坏已经明确的产品边界。
+本页说明 TeXLeaf `0.8.9` 的源码结构、验证门禁、跨平台验收和 Marketplace/GitHub Release 流程。贡献代码前请同时阅读 [[片段与模板|Snippets-and-Templates]]、[[AI 写作助手|AI-Writing]]、[[文献与 Zotero|References-and-Zotero]]、[[Math Preview|Math-Preview]] 和 [[致谢与联合开发|Acknowledgements-and-Development]]，避免破坏已经明确的产品边界。
 
 ## 环境要求
 
@@ -29,7 +29,7 @@ pnpm install
 | --- | --- |
 | `pnpm run check` | `tsc -p tsconfig.json --noEmit` 主源码静态检查 |
 | `pnpm run test:compile` | 编译测试 TypeScript 到 `.test-dist` |
-| `pnpm test` | 运行不启动 VS Code 的核心、Snippet、模板、citation、Zotero、Math Preview 单元/集成测试 |
+| `pnpm test` | 运行不启动 VS Code 的核心、Snippet、模板、AI 正文/DeepSeek/OpenAI 客户端、citation、Zotero、Math Preview 单元/集成测试 |
 | `pnpm run compile` | 用 esbuild 生成 `dist/extension.js` 与 `dist/mathPreviewWorker.js` |
 | `pnpm run test:bundle` | 检查扩展 bundle 自包含加载和 Math Preview Worker |
 | `pnpm run test:extension-host` | 构建后在隔离 VS Code Profile 运行 Extension Host 回归 |
@@ -52,8 +52,8 @@ pnpm run package
 ### 入口与配置
 
 - `src/extension.ts`：激活、命令、控制器和生命周期；
-- `src/config.ts`：38 个设置的读取、兼容值和安全规范化；
-- `package.json`：三组 Settings、命令、键位、工作区信任和 language defaults。
+- `src/config.ts`：52 个设置的读取、兼容值、作用域和安全规范化；其中 14 个 AI 设置只读取 application 级用户/Profile 值；
+- `package.json`：四组 Settings、命令、键位、工作区信任和 language defaults。
 
 ### 片段与模板
 
@@ -77,6 +77,23 @@ pnpm run package
 
 TeXLeaf citation item 左侧是标题+来源，`detail` 保持空，右侧 Markdown 分字段显示作者、出版物、年份、Citation key、来源和操作状态。改变 UI 时必须同时覆盖：左侧无 key、右侧保留 key、顶部无重复 metadata summary、key 仍可搜索并作为 insertText。
 
+### AI 写作
+
+- `src/core/aiProse.ts`：正文 allowlist、fail-closed TeX 遮罩、受保护的等长 inline/display formula 语义占位、UTF-16 映射、中文无空格句子边界和模型 issue 安全规划；
+- `src/core/aiIssueRetention.ts`：多 `contentChanges` 事务重建、old ∪ new 句子上下文与 precise dirty-range 失效分离、split/merge/零宽/累计 pending 投影、同句非相交问题严格平移和 fail-closed 边界；
+- `src/core/aiIssuePersistence.ts`：本机问题快照 schema、SHA-256 exact-source 验证、逐条字段/TeX/可编辑区校验和 2048 条/2 MiB 上限；
+- `src/aiIssuePersistenceStore.ts`：Profile-local `globalStorage` 的 750 毫秒防抖、临时文件+rename best-effort 原子写、停用 flush，以及 256 文档/32 MiB 清理；不使用 Settings Sync；
+- `src/ai/issueLocation.ts`：把 UTF-16、Unicode code point、UTF-8 byte 与 CRLF 换行计数的模型坐标收敛到唯一逐字源码范围，不执行 Unicode/空白归一化或模糊匹配；
+- `src/ai/deepseekClient.ts`：DeepSeek Chat Completions Base URL 规范化、非思考 JSON 请求、空/无效 JSON 单次重试、严格单层完整 JSON fence、响应结构/长度/用量验证和安全错误子码；
+- `src/ai/openaiClient.ts`：OpenAI Responses + Structured Outputs 请求、默认 `gpt-5.6-luna`、Base URL 规范化、`store:false`、响应/refusal/incomplete 校验和脱敏错误；
+- `src/aiIssuesTree.ts`：活动栏“AI 写作问题”的检查/pending 状态、列表项、真实严重性、拒绝摘要、只滚动不移动主光标的源码定位和单条操作；模型文字始终按不受信任文本显示；
+- `src/aiWritingController.ts`：consent、SecretStorage、workspace trust、编辑器装饰线、专用 Hover/Quick Fix/问题树、改写、行内补全、默认 900 毫秒防抖、取消、同版本同句子去重、逐句提交、同句非相交问题保留、问题快照恢复、8/64/32 请求上限、批量应用确认和过期结果拒绝；AI 问题不发布原生 Diagnostic；
+- `test/aiProse.test.ts`、`test/aiIssuePersistence.test.ts`、`test/deepseekClient.test.ts`、`test/openaiClient.test.ts`：遮罩/公式占位/映射、细粒度增量保留、exact-source-only 持久恢复、fail-closed、双 Provider 请求体、中文说明/原语言替换合约、URL/模型、错误分类和恶意/无效响应测试。
+
+AI 网络入口必须继续满足：默认关闭、受信任窗口、已有文件名和路径的 `file:`/`vscode-remote:` `.tex`、LaTeX/TeX language ID、当前 Provider/规范化 endpoint 专用 consent 和当前环境 SecretStorage Key。这里使用当前编辑器内存正文，可能包含尚未落盘的编辑。DeepSeek 只调用规范化 Base URL 下的 `/chat/completions`；OpenAI 只调用规范化 Base URL 下的 `/responses`，两者不跨协议回退。每个规范化 DeepSeek/OpenAI URL 必须独立派生 Secret/consent；默认 DeepSeek 官方 URL 继续兼容旧 `v1` 记录，自定义 DeepSeek URL 绝不能复用。测试不得使用真实 API Key 或依赖实际 AI 网络。
+
+DeepSeek 实现基线以官方 [Create Chat Completion](https://api-docs.deepseek.com/api/create-chat-completion) 和 [JSON Output](https://api-docs.deepseek.com/guides/json_mode/) 文档为准，自定义地址只承诺兼容这套 Chat Completions 请求契约。OpenAI 实现基线以官方 [Responses API](https://developers.openai.com/api/docs/guides/migrate-to-responses)、[Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs) 和 [`gpt-5.6-luna`](https://developers.openai.com/api/docs/models/gpt-5.6-luna) 文档为准；自定义地址只承诺兼容这套 Responses 请求契约，不承诺兼容任意“OpenAI-compatible” Chat Completions 服务。
+
 ### Math Preview
 
 - `src/core/mathPreview.ts`：公式快照、宏解析、光标安全边界；
@@ -93,7 +110,7 @@ Worker 与 extension 分别 bundle；VSIX 中不包含 `src/`、`test/` 或 node
 2. 运行 `pnpm run watch`；
 3. 按 `F5` 启动 Extension Development Host；
 4. 在宿主中新建并先保存 `.tex`；
-5. 分别验证 `lm`、`dm`、`\thm`、管理器、`\cite{}` 和公式预览；
+5. 分别验证 `lm`、`dm`、`\thm`、管理器、`\cite{}`、公式预览，以及在不含隐私的临时 `.tex` 中验证 AI 默认关闭与作用域；
 6. 修改源码后重新启动调试宿主。
 
 建议使用独立 Profile/临时工作区，避免开发版本迁移真实个人 Snippet 库。
@@ -110,9 +127,10 @@ Worker 与 extension 分别 bundle；VSIX 中不包含 `src/`、`test/` 或 node
 - 管理器生成 HTML、CSP、ready 握手、表单和批量替换；
 - citation 分段、BibTeX 解析、查询、去重；
 - Zotero JSON-RPC/Local API、library、导出与错误映射；
+- AI 正文 allowlist/fail-closed 遮罩、公式等长语义占位、UTF-16/code point/UTF-8/CRLF offset 精确重定位、逐条响应校验、DeepSeek/OpenAI 请求契约、`auto`/`English`/`Chinese` 有界语言标签、简体中文说明/原语言 replacement、Base URL/Secret 身份隔离、脱敏安全子码，以及自动检查去重/取消、句子上下文+问题级增量保留、部分成功提交、无原生 Diagnostic UI、exact-source-only 本机问题恢复与活动栏 pending 问题树模型；
 - Math Preview 扫描、宏、光标、SVG、主题和布局。
 
-测试数量会随版本增加，不应在 Wiki 固定为永久不变的数字；0.7.2 发布候选应以当次 `pnpm test` 的全绿结果为准。
+测试数量会随版本增加，不应在 Wiki 固定为永久不变的数字；0.8.9 发布候选应以当次 `pnpm test` 的全绿结果为准。
 
 ### Bundle smoke
 
@@ -126,6 +144,7 @@ Worker 与 extension 分别 bundle；VSIX 中不包含 `src/`、`test/` 或 node
 - 片段、模板、键位、迁移、备份、Sync；
 - 管理器相关入口；
 - 原生 citation label/detail/documentation/range/filter；
+- AI 命令（含显示问题列表/应用全部）与 14 项 application 级设置清单、900 毫秒默认检查防抖、默认关闭、受信任 `.tex` 作用域、双 Provider 和无对应 Key/consent 时不联网；工作区设置不能开启、重定向、换模型或改变费用相关参数；
 - Math Preview Hover、安全 SVG 和主题；
 - `.tex`/`.bib`/Untitled/多根作用域。
 
@@ -204,6 +223,32 @@ Linux 也应至少在一个常见发行版/桌面会话做安装、片段、引�
 11. 未信任工作区不访问端口、不写入文件；
 12. 安装 LaTeX Workshop 时确认第三方候选无法由 TeXLeaf 选择性删除，并验证文档中推荐的 label 配置行为。
 
+## AI 写作手工验收
+
+只使用不含隐私的临时 `.tex`、测试账户和可撤销 Key：
+
+1. 保持默认关闭，分别在已命名但 dirty 的 `.tex`、Untitled、`.bib` 和虚拟文档中编辑，确认没有请求；确认 14 个 AI 设置都使用 application scope，并向工作区/文件夹/`.vscode/settings.json` 注入总开关、Provider、两个 Base URL、模型、防抖和长度上限，验证运行时仍只采用用户/Profile 全局值；
+2. 在未信任工作区运行全部 AI 命令，确认被本地门禁阻止；
+3. DeepSeek 官方默认 endpoint 与一个自定义 Chat Completions endpoint 分别完成 consent、Key、检查、改写、补全与清除 Key 流程，并确认都只请求 `{Base URL}/chat/completions`；默认官方 URL 继续兼容旧 `v1` Key/consent，自定义 URL 必须使用新记录且绝不复用；
+4. OpenAI 官方默认 `gpt-5.6-luna` 完成相同流程，并确认请求走 `/v1/responses`、Structured Outputs 且带 `store:false`；
+   两个 Provider 的全部操作都应把 `auto`/`english`/`chinese` 映射为 `auto`/`English`/`Chinese`；直接注入超长或含换行标签时须在联网前失败并保持 mock fetch 为 0，Review 中文说明要求不变；
+5. 对 DeepSeek/OpenAI 两种自定义 HTTPS 地址，以及各自 loopback HTTP 地址，分别验证 URL 规范化、独立 consent 与独立 Secret；
+6. 在两个 Provider 的官方/自定义地址之间来回切换，确认没有当前目标专用 Key/consent 时状态变为缺 Key，绝不复用或发送其他 URL/Provider 的 Key；切回后只恢复该规范化地址自己的状态；
+7. 两个 Provider 的远程 HTTP、URL 用户信息/查询/fragment、主机名尾随点、路径已以各自 `/chat/completions` 或 `/responses` endpoint 结尾，以及非法模型 ID 都应在联网前失败；任何 HTTP 重定向都不得被跟随；
+8. DeepSeek 目标只提供 Responses、OpenAI 目标只提供 `/chat/completions`，或相应结构化输出契约不兼容时应给出协议错误，不能跨 endpoint 回退；
+9. 请求期间切换 Provider、模型、Base URL、清 Key、关闭总开关或继续编辑，旧响应不得生成问题标记或修改文档；
+10. 构造 DeepSeek 空内容/无效 JSON，确认各只自动重试一次；构造 schema 错误，确认不重试；纯 JSON 与单层完整 `json` fence 可解析，夹带说明、多个/嵌套/不完整 fence 被拒绝；
+11. 用含 emoji、CJK、CRLF、孤立 surrogate 与重复短语的响应覆盖零/一基的 UTF-16、Unicode code point、UTF-8 byte 和换行计数差异：只允许逐字且无歧义的本地重定位；空 original、非法 offset、找不到或歧义位置均按项丢弃，Unicode/引号/空白归一化和模糊匹配不得启用；请求 prompt 要求插入使用相邻非空原文锚点并在 replacement 保留锚点，但本地不得错误要求每个普通替换都包含 original；
+12. 同一响应混入一条无效、一对完全重复、一组真正重叠和两条独立有效建议，确认无效项被丢弃、重复项保留一条并计 `duplicate-issue`、重叠连通组整组丢弃、独立有效项保留；顶层 `issues` 结构无效仍整批失败，日志只记录拒绝数量和去重安全子码；
+13. 构造 OpenAI refusal、incomplete、空 output、错误 schema、401/403/429/5xx，确认 fail closed 且只记录安全错误子码；
+14. 检查活动栏“AI 写作问题”：当前文档状态、pending 数量、徽标、行号/类别/真实严重性/`原文 → 替换`/解释和单项应用/忽略正确；点击只滚动、不移动主光标；编辑器只画装饰线，专用 Hover 只出现一份，原生 Diagnostic/Problems 中无 AI 重复项，树严重性不变，TeXLeaf 不播放检查音频；模型文字不能形成可执行 Markdown 命令；
+15. 用 mock 构造 42 条独立有效建议和 20 条重复、重叠、找不到或歧义候选，确认 UI 显示 42 条可审阅和 20 条安全忽略，不误报 API Key/余额错误且原文未改；
+16. 从 Command Palette 与视图工具栏运行“应用全部”，确认先出现模态确认，并在确认后按稳定 lineage ID 从当前安全状态重新解析确认前捕获的全部建议，再验证文档版本、范围、原文和重叠；确认期间仅发生内容等价的 state 对象刷新时不得误失败，正文版本已变、任一捕获 ID 已移除/失效/无法唯一解析或任一校验失败时仍整批不修改；确认后新增、未被确认的问题不得纳入本批。另保存一个刷新前的问题树节点，在其问题前插入/删除文字使范围安全平移，确认旧节点仍能应用一次；真正失效的节点只刷新列表并显示短状态栏，不弹“文档已变化”，也不播放音效；
+17. 保持默认 900 毫秒，连续键入确认重置防抖、取消旧请求且不是每键联网；同版本同句子同配置去重，每批最多 8 句、每版本最多 64 个不同句子。覆盖中文无空格分句、句号/空行 split/merge、零宽边界、累计 pending 与同事务多处编辑：old ∪ new 只作为 provider 上下文；问题失效只看 precise dirty ranges，同句非相交项须经 exact `original`、strict remap、editable prose 后保留，自动回应仅替换命中 dirty/new issue 的旧项。保存/空 change 不清结果。让后句 API 失败，确认前句逐句提交不回滚；手动整篇单次最多 32 个正文段；
+18. 记录带 `$PRIVATE$`、`\[C_{PRIVATE}=42\]` 的 mock 请求，确认公式源码缺席，等长 inline/display marker 受保护且维持 UTF-16 offset；`Take` 后的 display formula 不因遮罩误报缺宾语。两客户端 prompt 都要求 `message`/`explanation` 使用简体中文、replacement 保持来源正文原语言；
+19. 关闭文档/重启扩展宿主验证本机 `globalStorage` 问题恢复：仅在完整源码长度+SHA-256 完全一致后按 exact offset 恢复；外部改动或缓存不匹配整份丢弃并重检，不执行跨源 unique-original。验证不写工作区/Settings Sync/全文、单条校验、2048 条/2 MiB/256 文档/32 MiB 上限、损坏缓存、持久清除、不复活和 deactivate await best-effort flush；
+20. 检查 Output、错误通知与支持信息，不得出现 Key、请求/响应正文、`original`、原始错误 body 或敏感自定义 endpoint 路径；用户文档不得承诺无网络延迟、无限频率或免费“实时”检查，只能表述为受服务延迟、限额与费用约束的近实时。
+
 ## 安全与许可检查
 
 发布前确认：
@@ -214,24 +259,38 @@ Linux 也应至少在一个常见发行版/桌面会话做安装、片段、引�
 - MathJax Worker 输入长度/宏/队列/超时仍有限制；
 - 输出 SVG 仍拒绝脚本、事件属性、外部 URL 和 foreignObject；
 - 并发保存、恢复、Sync 与 bibliography 写入仍有 revision/版本校验；
+- AI 仍默认关闭，只处理受信任窗口中已有文件名和路径的 `file:`/`vscode-remote:` `.tex`；文档 dirty 时也可能发送当前编辑器内容，因此 consent 与文档必须准确描述；
+- DeepSeek 只调用 `{normalized Base URL}/chat/completions` 与 JSON Output；OpenAI 只调用 `{normalized Base URL}/responses` 与 Structured Outputs，两者不跨协议回退。两种远程 Base URL 仅允许 HTTPS，只有 loopback 可使用 HTTP，并拒绝 credentials/query/fragment、主机名尾随点和已含 endpoint 的地址，不跟随 HTTP 重定向；
+- 每个规范化 DeepSeek/OpenAI Base URL 都使用独立 Secret/consent；默认 DeepSeek 官方地址继续兼容旧 `v1` 记录，自定义 DeepSeek 地址不得读取或复用它，OpenAI 各地址与两个 Provider 之间也不得回退或复用；SecretStorage Key 和 consent 不进入普通 Settings Sync；
+- 全部 14 个 `texleaf.aiWriting.*` 设置仍为 application scope，只接受用户/Profile 值并可随普通 Settings Sync；工作区、文件夹和 `.vscode/settings.json` 不能开启、重定向、换模型或改变防抖/长度等费用参数，运行时仍应只读取 global value；
+- OpenAI 请求仍包含 `store:false`，但文档不得把它写成第三方不存储/不训练的保证；ChatGPT 订阅不得描述为 OpenAI API 额度；
+- DeepSeek 空内容/无效 JSON 只重试一次，只接受纯 JSON 或严格单层完整 `json` fence；schema/offset 等安全失败不重试；
+- AI offset 兼容只在零/一基的 UTF-16、Unicode code point、UTF-8 byte 与 CRLF 换行坐标之间做有限解释；`original` 必须非空并逐字、无歧义定位，插入的相邻锚点保留属于模型协议，重复歧义、Unicode/引号/空白归一化或模糊匹配一律不猜；
+- 单条无效建议与真正重叠的冲突组不得拖垮同一响应中的独立有效项；完全重复项去重保留一条，顶层结构错误仍整批 fail closed，日志只含拒绝数量和安全子码；
+- AI 日志只含整理过的安全子码和用量，不含 Key、正文、响应正文、原始错误 body 或自定义 endpoint 的敏感路径；
+- AI 模型建议仍经过 offset、原文、可编辑区、重叠、文档版本与 TeX 控制字符校验，不直接应用未验证 JSON；
+- 活动栏问题列表不得把模型文字标记为受信任 Markdown；单条与批量应用都必须重新验证当前版本、范围和 exact 原文，批量应用还必须确认无重叠且先获得用户模态确认；
+- 自动检查必须保持防抖、取消、同版本同句子去重及每批 8 句/每版本 64 句上限；old ∪ new 句子只作为 provider 上下文，旧问题失效只看 precise dirty ranges，同句非相交建议在 exact 原文、strict remap 与 editable prose 都成立时保留；保存/空 change 保留状态，不确定时清除而不是猜测；
+- AI 问题不得发布原生 Diagnostic 或进入 Problems；装饰线、专用 Hover、问题树和 Quick Fix 仍必须使用同一份经校验的状态，避免重复 Hover 与 Error/Warning accessibility signal；Hover 的“应用这条建议”只能信任白名单内部命令，点击后仍必须由后端重新验证版本、问题身份、范围、exact 原文与 editable prose，模型文字不得成为可执行命令；
+- 问题缓存只能使用当前 Profile/扩展宿主的私有 `globalStorage`，不得写工作区或注册 Settings Sync，不得保存论文全文；仅 exact source hash+length 可恢复，外部改动/缓存不匹配必须 fail closed 重检。上限、字段/TeX 校验、best-effort 原子写与停用 flush 不得绕过；
 - `THIRD_PARTY_NOTICES.md` 和 `licenses/Apache-2.0.txt` 与 bundle 依赖一致；
 - README、Wiki 致谢与 `THIRD_PARTY_NOTICES.md` 能准确区分产品灵感、实际发行依赖和相应许可证；
 - `LICENSE`、第三方 notice 和模板隐私清理完整。
 
 ## Release 检查清单
 
-1. 更新 `package.json` 版本为 `0.7.2`，同步 README/CHANGELOG；
-2. 确认 README 只按片段、文献、预览三部分描述；
+1. 更新 `package.json` 版本为 `0.8.9`，同步 README/CHANGELOG；
+2. 确认 README 按片段、AI 写作、文献、预览四部分描述，并准确说明 AI 默认关闭、DeepSeek Chat Completions/OpenAI Responses、两个独立自定义 Base URL、14 个 application 级设置、按目标隔离凭据、独立计费和隐私边界；
 3. 检查出厂 article 模板使用 `\bibliographystyle{alpha}`；
 4. 运行 `pnpm install --frozen-lockfile`（CI/干净环境）；
 5. 运行 `pnpm run release:verify`；
 6. 完成 Windows、macOS、Linux 对应的自动/人工验收；
-7. 运行 `pnpm run package` 生成 `texleaf-0.7.2.vsix`；
+7. 运行 `pnpm run package` 生成 `texleaf-0.8.9.vsix`；
 8. 用 `vsce ls --no-dependencies` 或解包检查 VSIX 清单；
 9. 确认不包含 `src/`、`test/`、`.git/`、node_modules 散目录、旧 VSIX、日志或用户数据；
-10. 在全新隔离 Profile 安装**最终 VSIX**再做一次管理器、citation 和 Math Preview 冒烟；
+10. 在全新隔离 Profile 安装**最终 VSIX**再做一次管理器、AI 默认关闭/无 Key 不联网、citation 和 Math Preview 冒烟；
 11. 记录文件大小和 SHA-256；
-12. 提交可审阅的源码变更，创建签名/普通 tag `v0.7.2`；
+12. 提交可审阅的源码变更，创建签名/普通 tag `v0.8.9`；
 13. 推送源码分支和 tag；
 14. 创建 GitHub Release，把 VSIX 作为 Release asset 上传；
 15. 下载 Release 资产复核哈希和安装。
@@ -252,20 +311,22 @@ out/
 
 - Git commit：TypeScript、package/lockfile、模板、测试、README、许可证；
 - Git tag：对应可复现版本；
-- GitHub Release：`texleaf-0.7.2.vsix`、release notes，可选哈希；
+- GitHub Release：`texleaf-0.8.9.vsix`、release notes，可选哈希；
 - 不把 VSIX 通过 Git LFS 或普通 Git 放进源码历史；
 - 不把本地 `dist/` 当作源码提交。
 
 示例（确认仓库、tag 和权限后执行）：
 
 ```bash
-git tag v0.7.2
+git tag v0.8.9
 git push origin main
-git push origin v0.7.2
-gh release create v0.7.2 texleaf-0.7.2.vsix \
-  --title "TeXLeaf 0.7.2" \
-  --notes-file RELEASE_NOTES.md
+git push origin v0.8.9
+gh release create v0.8.9 texleaf-0.8.9.vsix \
+  --title "TeXLeaf 0.8.9" \
+  --generate-notes
 ```
+
+创建前应在 GitHub 页面复核自动生成的说明，并补充 `CHANGELOG.md` 中的本版重点与最终 VSIX 的 SHA-256；不要调用仓库外或旧版本遗留的本地发布脚本。
 
 不要自动覆盖已经存在的 Release 或 tag；发现同名对象时先核对其 commit 和资产。
 
@@ -284,7 +345,7 @@ git clone https://github.com/zhangxh-math/texleaf.wiki.git texleaf.wiki
 # 将 .wiki-publish/*.md 放入 texleaf.wiki/
 cd texleaf.wiki
 git add Home.md _Sidebar.md *.md
-git commit -m "Document TeXLeaf 0.7.2"
+git commit -m "Document TeXLeaf 0.8.9"
 git push origin master
 ```
 

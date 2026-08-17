@@ -6,13 +6,14 @@
 @ext:zhangxh-math.texleaf
 ```
 
-TeXLeaf `0.7.2` 的 38 个用户可见设置只分为三组：
+TeXLeaf `0.8.9` 的 52 个用户可见设置分为四组：
 
 1. **TeXLeaf · 片段**：22 项；
 2. **TeXLeaf · 文献**：9 项；
-3. **TeXLeaf · 预览**：7 项。
+3. **TeXLeaf · AI 写作**：14 项；
+4. **TeXLeaf · 预览**：7 项。
 
-没有单独“高级”第四组；高级匹配参数归入“片段”。全部设置 scope 都是 `resource`，可以在用户、工作区、工作区文件夹或语言级范围覆盖。数组和对象较适合在 `settings.json` 中编辑。
+没有单独“高级”组；高级匹配参数归入“片段”。片段、文献和预览设置的 scope 是 `resource`，可以在用户、工作区、工作区文件夹或语言级范围覆盖；全部 14 个 AI 写作设置的 scope 是 `application`，只能在用户或当前 Profile 层配置，并可随普通 VS Code Settings Sync 同步。工作区、工作区文件夹和 `.vscode/settings.json` 不能开启 AI、重定向目标、切换 Provider/模型，或修改防抖与发送长度等费用相关参数。数组和对象较适合在 `settings.json` 中编辑。
 
 ## TeXLeaf · 片段
 
@@ -95,6 +96,60 @@ TeXLeaf `0.7.2` 的 38 个用户可见设置只分为三组：
 
 远程主机、Better BibTeX、去重和第三方 citation provider 的边界见 [[文献与 Zotero|References-and-Zotero]]。
 
+## TeXLeaf · AI 写作
+
+AI 写作支持 DeepSeek 官方/自定义 Chat Completions 与 OpenAI 官方/自定义 Responses 两个 Provider，使用用户自己的 API Key，安装后默认关闭。即使子功能默认是 `true`，在总开关、当前 Provider/规范化接收地址的正文传输 consent、workspace trust 和对应 SecretStorage Key 全部齐备前也不会联网。ChatGPT Plus/Pro/Codex 订阅不等于 OpenAI API 额度。
+
+| 设置 | 默认值 / 范围 | 作用 |
+| --- | --- | --- |
+| `texleaf.aiWriting.enabled` | `false` | AI 写作总开关；未信任工作区中仍强制停用 |
+| `texleaf.aiWriting.automaticReview` | `true` | 总开关开启后，停止键入时自动局部检查本次改动的正文句子 |
+| `texleaf.aiWriting.inlineCompletions` | `true` | 总开关开启后，提供 AI 词语和句子行内补全 |
+| `texleaf.aiWriting.provider` | `deepseek`；`deepseek` / `openai` | 使用 DeepSeek Chat Completions，或 OpenAI Responses 服务 |
+| `texleaf.aiWriting.deepseekModel` | `deepseek-v4-flash`；`deepseek-v4-flash` / `deepseek-v4-pro` | DeepSeek 模型；`flash` 优先低延迟/低成本，`pro` 优先质量 |
+| `texleaf.aiWriting.deepseekBaseUrl` | `https://api.deepseek.com` | DeepSeek Chat Completions Base URL；请求目标为规范化后的 `{Base URL}/chat/completions` |
+| `texleaf.aiWriting.openaiModel` | `gpt-5.6-luna`；1–128 字符 | OpenAI Responses 模型 ID；允许字母、数字、点、下划线、冒号、斜杠和连字符 |
+| `texleaf.aiWriting.openaiBaseUrl` | `https://api.openai.com/v1` | Responses Base URL；TeXLeaf 请求规范化后的 `{Base URL}/responses` |
+| `texleaf.aiWriting.language` | `auto`；`auto` / `english` / `chinese` | 自动识别、英语论文检查（中文解释）或中文学术写作检查 |
+| `texleaf.aiWriting.style` | `academic`；`academic` / `general` / `concise` | 学术、通用或简洁写作目标 |
+| `texleaf.aiWriting.reviewDelayMs` | `900`，`500–10000` | 停止键入后，多久调度改动句子的自动检查 |
+| `texleaf.aiWriting.completionDelayMs` | `500`，`100–5000` | 自动行内补全请求前的额外等待时间 |
+| `texleaf.aiWriting.maxParagraphLength` | `6000`，`500–20000` | 单个自动检查句子或手动正文段最多发送的 UTF-16 字符数；设置名为兼容旧配置而保留 |
+| `texleaf.aiWriting.maxDocumentLength` | `30000`，`1000–100000` | 一次手动整篇检查最多发送的正文 UTF-16 字符数 |
+
+费用敏感的配置示例：
+
+```jsonc
+{
+  "texleaf.aiWriting.enabled": true,
+  "texleaf.aiWriting.automaticReview": false,
+  "texleaf.aiWriting.inlineCompletions": false,
+  "texleaf.aiWriting.provider": "deepseek",
+  "texleaf.aiWriting.deepseekModel": "deepseek-v4-flash",
+  "texleaf.aiWriting.deepseekBaseUrl": "https://api.deepseek.com",
+  "texleaf.aiWriting.language": "english",
+  "texleaf.aiWriting.style": "academic",
+  "texleaf.aiWriting.maxParagraphLength": 3000,
+  "texleaf.aiWriting.maxDocumentLength": 12000
+}
+```
+
+DeepSeek 自定义 Base URL 只使用 `{Base URL}/chat/completions` 与 JSON Output；OpenAI 自定义 Base URL 只使用 `{Base URL}/responses` 与 TeXLeaf 的 Structured Outputs 契约。两个 Provider 不会跨协议回退。远程地址必须是 HTTPS；只有 `localhost`、`127.0.0.1`、`[::1]` 允许 HTTP。URL 禁止用户名、密码、查询参数、fragment、主机名尾随点，路径也不能已经以对应的 `/chat/completions` 或 `/responses` endpoint 结尾；请求不会跟随 HTTP 重定向。官方说明见 DeepSeek 的 [Create Chat Completion](https://api-docs.deepseek.com/api/create-chat-completion) 与 [JSON Output](https://api-docs.deepseek.com/guides/json_mode/)，以及 OpenAI 的 [Responses API](https://developers.openai.com/api/docs/guides/migrate-to-responses) 与 [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs)。
+
+API Key 不属于设置项：它只通过密码输入框保存到当前扩展环境的 SecretStorage，不写入 `settings.json`，也不随普通 Settings Sync 跨设备同步。每个规范化 DeepSeek/OpenAI Base URL 分别保存 Key 和 consent；默认 `https://api.deepseek.com` 继续兼容旧版本的 `v1` DeepSeek Key/consent，但任何自定义 DeepSeek 地址都使用新的目标专用记录并且绝不复用官方凭据。OpenAI 各地址以及两个 Provider 之间同样互相隔离。全部 14 个普通 AI 设置可以按用户/Profile 配置同步，但另一台设备仍需单独确认和设置 Key。OpenAI 请求包含 `store:false`，这只是客户端请求；自定义服务的实际存储、训练、计费与隐私政策由其运营方负责。允许联网的 URI、正文 allowlist/fail-closed 遮罩、编辑器装饰线/专用 Hover/Quick Fix、改写、行内补全、费用与隐私边界见 [[AI 写作助手|AI-Writing]]。
+
+自动检查使用防抖、取消和同版本同句子去重，不是每按一个键都发起网络请求。每批最多处理 8 个改动句子，每个文档版本最多自动请求 64 个不同句子；没有 pending 改动句子时，纯光标导航才选择附近句子。中文 `。！？` 无需句间空格，句末中英文引号/括号归入前句。手动多段选区或整篇检查每次最多 32 个正文段，并同时受单段和总字符上限约束。
+
+一次可精确重建的文本事务会把相关旧句与新句并集作为 provider 的完整上下文，但问题失效仅依据实际编辑与累计 pending 的精确 UTF-16 范围。句号/空行 split 或 merge、同一事务多处编辑和零宽边界都会把关联句子加入 pending；与局部范围不相交的同句问题在 exact `original`、strict remap 与 editable prose 都成立时继续保留。自动回应只替换命中 dirty range 或与新问题相交的旧项，手动段落/全文则仍刷新检查范围。保存等空 change 不清结果。每句成功立即合并；同批后续 API 失败不会回滚前句，剩余句子会在活动栏明确显示“等待局部复检”。由于服务商网络延迟、频率限制和 API 费用，这仍是近实时而非无延迟的本地检查。
+
+TeXLeaf 不包含或播放音频，也不发布 AI 原生 Diagnostic。问题用编辑器装饰线标出，专用 Hover 显示一份类别、中文 message/explanation、替换预览与“应用这条建议”；活动栏问题树显示真实严重性，灯泡 Quick Fix 仍可应用/忽略。Hover 只信任白名单中的 TeXLeaf 内部应用命令，模型文字不能生成可执行命令；点击链接后仍会在后端重新验证当前文档版本、问题身份、范围、exact `original` 与 editable prose。AI 问题不会进入 Problems，不会形成重复 Hover 或触发 Error/Warning accessibility signal；点击树条目只滚动到范围，不移动主光标。数学内容则用不可编辑的等长语义占位符替代，公式源码不发送，`Take` 后的 display formula 会作为语法宾语而不是缺失上下文；replacement 保持正文原语言。
+
+Windows 微软拼音在中文模式下会优先使用 `Ctrl+.` 切换中英文标点；按键没有到达 VS Code 时不会打开 Quick Fix。可以按 `Shift` 切换到英文输入模式后再使用 `Ctrl+.`，或通过 `F1` / Command Palette、右键菜单、灯泡及 Hover 的“应用这条建议”操作。0.8.9 不新增专用快捷键，也不修改用户的输入法或键位设置。
+
+增量重映射已证明未受影响的问题会保留稳定 lineage ID，同时更新当前 fingerprint、文档版本、范围和 UTF-16 offset。已渲染的树节点或 Quick Fix 因而不会仅因前方文字改变导致的安全平移而误报过期；每次应用仍重新验证 exact `original`、当前范围和 editable prose。真正失效的旧节点会刷新树、装饰线与状态，并只在状态栏短暂提示，不弹信息通知，也不播放音效。“应用全部”在确认后按捕获的稳定 ID 从最新安全状态重新解析建议；等价 state 对象刷新不会误失败，正文版本已变、任一捕获问题已移除/失效/无法唯一解析，或者范围、原文或重叠校验失败时仍整批停止。确认后才出现的其他问题不会被纳入本批修改。
+
+校验后的问题会在当前 Profile/扩展宿主的私有 `globalStorage` 跨关闭文档和 VS Code 重启恢复；它不写工作区、不随 Settings Sync 同步，也不保存论文全文。只有完整源码 UTF-16 长度与 SHA-256 和快照完全一致时才按原 offset 逐条复核 `original` 与 editable prose；外部改动、hash/长度不匹配或单条验证失败会 fail closed 丢弃并要求重检，不跨源搜索相同短语。单文档最多 2048 条、单记录 2 MiB，每 Profile 最多 256 个文档记录和 32 MiB；pending、请求状态与本次会话忽略不持久化。详细格式和清除语义见 [[AI 写作助手|AI-Writing#本机问题恢复与存储边界]]。
+
 ## TeXLeaf · 预览
 
 | 设置 | 默认值 / 范围 | 作用 |
@@ -147,7 +202,7 @@ TeXLeaf 为 LaTeX/TeX 贡献以下**默认值**：
 }
 ```
 
-TeXLeaf 不能选择性删除另一扩展的候选；不要设置 `editor.suggest.showReferences: false`，否则会同时隐藏 TeXLeaf 文献和其他 Reference 补全。详见 [[文献与 Zotero|References-and-Zotero#与-LaTeX-Workshop-及其他补全共存]]。
+TeXLeaf 不能选择性删除另一扩展的候选；不要设置 `editor.suggest.showReferences: false`，否则会同时隐藏 TeXLeaf 文献和其他 Reference 补全。详见 [[文献与 Zotero|References-and-Zotero#与-latex-workshop-及其他补全共存]]。
 
 ## 命令
 
@@ -172,6 +227,21 @@ TeXLeaf 不能选择性删除另一扩展的候选；不要设置 `editor.sugges
 | --- | --- |
 | TeXLeaf: 显示参考文献补全 | `texleaf.pickCitation` |
 | TeXLeaf: 刷新 Zotero 参考文献缓存 | `texleaf.refreshZotero` |
+
+### AI 写作
+
+| 命令面板名称 | Command ID |
+| --- | --- |
+| TeXLeaf: 切换 AI 写作助手 | `texleaf.aiWriting.toggle` |
+| TeXLeaf: 设置当前 AI 服务商 API Key | `texleaf.aiWriting.setApiKey` |
+| TeXLeaf: 清除当前 AI 服务商 API Key | `texleaf.aiWriting.clearApiKey` |
+| TeXLeaf: AI 检查当前段落或选区 | `texleaf.aiWriting.reviewParagraph` |
+| TeXLeaf: AI 检查当前文档 | `texleaf.aiWriting.reviewDocument` |
+| TeXLeaf: 显示 AI 写作问题列表 | `texleaf.aiWriting.showIssues` |
+| TeXLeaf: 应用当前全部 AI 建议 | `texleaf.aiWriting.applyAll` |
+| TeXLeaf: AI 改写选区或当前句 | `texleaf.aiWriting.rewriteSelection` |
+| TeXLeaf: 触发 AI 行内补全 | `texleaf.aiWriting.triggerCompletion` |
+| TeXLeaf: 清除 AI 写作问题 | `texleaf.aiWriting.clearDiagnostics` |
 
 ### 预览
 
@@ -205,11 +275,17 @@ TeXLeaf 不能选择性删除另一扩展的候选；不要设置 `editor.sugges
 - 未信任工作区忽略 `snippetFiles`，并禁用 Zotero 读取/写入；
 - `bibliographyFile` 只接受工作区内相对 `.bib` 路径；
 - `zoteroPort` 只改变固定回环主机上的端口数字。
+- AI 写作默认关闭；未信任工作区、Untitled、`.bib` 和非 `file:`/`vscode-remote:` URI 不会发送正文；已有路径的 `.tex` 可能发送尚未落盘的当前编辑器内容；
+- 全部 14 个 AI 普通设置只能放在用户/Profile 层，可随普通 Settings Sync 同步；工作区和 `.vscode/settings.json` 不能开启、重定向、换模型或改变费用相关限制；
+- AI Key 只保存在 SecretStorage，不应放入任何用户/工作区设置，也不会通过普通 Settings Sync 同步；每个规范化 DeepSeek/OpenAI Base URL 的 Key/consent 互相隔离，只有默认 DeepSeek 官方地址兼容其旧 `v1` 记录；
+- 自动检查与行内补全都会产生 API 请求和可能的费用；需要严格控制时关闭子功能或总开关；
+- AI 建议只通过结构与范围安全校验，不代表语义或事实必然正确。模型 offset 可按 UTF-16、Unicode code point、UTF-8 byte 或 CRLF 换行计数解释，但 TeXLeaf 只接受非空 `original` 的无歧义逐字映射；不会通过 Unicode/空白归一化或模糊匹配猜测位置。单条坏建议会被丢弃，不影响独立且不重叠的有效项。完整边界见 [[AI 写作助手|AI-Writing]]。
 
 ## 相关页面
 
 - [[片段与模板|Snippets-and-Templates]]
 - [[Snippet 格式|Snippet-Format]]
+- [[AI 写作助手|AI-Writing]]
 - [[文献与 Zotero|References-and-Zotero]]
 - [[Math Preview|Math-Preview]]
 - [[故障排查|Troubleshooting]]

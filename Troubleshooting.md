@@ -1,10 +1,10 @@
 # 故障排查
 
-本页按“片段、文献、预览”三部分排查 TeXLeaf `0.7.2`。多数问题可以通过确认文件作用域、设置覆盖、第三方扩展和 **Output → TeXLeaf** 日志定位。
+本页按“片段、AI 写作、文献、预览”四部分排查 TeXLeaf `0.8.9`。多数问题可以通过确认文件作用域、设置覆盖、工作区信任、第三方扩展和 **Output → TeXLeaf** 日志定位。
 
 ## 先做这六步
 
-1. 确认安装的是 Marketplace 中的 `zhangxh-math.texleaf`，或 GitHub Release 中的 `texleaf-0.7.2.vsix`，不是旧本地构建。
+1. 确认安装的是 Marketplace 中的 `zhangxh-math.texleaf`，或 GitHub Release 中对应版本的 VSIX，不是旧本地构建。
 2. 运行 **Developer: Reload Window**。
 3. 在 Settings 搜索 `@ext:zhangxh-math.texleaf`，检查目标功能总开关。
 4. 检查设置右侧齿轮的“Modified in”来源；工作区/语言设置可能覆盖用户设置。
@@ -80,7 +80,7 @@ left/right 智能 Enter 只处理唯一、顶层、安全配对。遇到嵌套 p
 
 ### 一直显示“正在载入”
 
-- 先升级到 0.7.2；
+- 升级到当前 `0.8.9`；
 - 运行 **Developer: Reload Window**；
 - 打开 **Developer: Toggle Developer Tools**，查看 Webview CSP/脚本错误；
 - 检查 Profile 是否允许扩展 globalStorage 写入；
@@ -190,7 +190,7 @@ TeXLeaf 不能从 VS Code 合并后的列表中删除另一个扩展的候选。
 }
 ```
 
-不要用 `editor.suggest.showReferences=false`，它会同时隐藏 TeXLeaf citation 和 `\ref` 等 Reference 补全。完整解释见 [[文献与 Zotero|References-and-Zotero#与-LaTeX-Workshop-及其他补全共存]]。
+不要用 `editor.suggest.showReferences=false`，它会同时隐藏 TeXLeaf citation 和 `\ref` 等 Reference 补全。完整解释见 [[文献与 Zotero|References-and-Zotero#与-latex-workshop-及其他补全共存]]。
 
 ## Zotero 导入失败或重复
 
@@ -201,6 +201,148 @@ TeXLeaf 不能从 VS Code 合并后的列表中删除另一个扩展的候选。
 - 提交前当前 citation/文档版本改变会取消；
 - Better BibTeX 返回多个条目或 key 不一致会拒绝；
 - 查看 Output 的明确错误，不要手工重复点击导入多次。
+
+## AI 写作助手
+
+AI 写作默认关闭，而且比普通片段有更严格的运行范围。先检查：
+
+- 当前是受信任工作区中已有文件名和路径的 `.tex`；发送的是当前编辑器内容，可能包含尚未落盘的编辑；
+- URI 是本地 `file:` 或 Remote/WSL/Dev Container 的 `vscode-remote:`；
+- language ID 是 `latex` 或 `tex`；
+- `texleaf.enabled=true` 且 `texleaf.aiWriting.enabled=true`；
+- 已经确认当前 Provider/规范化接收地址的正文传输提示；
+- `texleaf.aiWriting.provider`、对应模型和该 Provider 的 Base URL 有效；
+- 当前运行 TeXLeaf 的扩展环境已经为当前 Provider/规范化 Base URL 设置专用 API Key；
+- 当前文字属于正文 allowlist，而不是数学、注释、citation、label、URL、代码或未知 TeX 结构；
+- **Output → TeXLeaf** 中没有认证、余额、限流、网络、超时或无效响应错误。
+
+`.bib`、Untitled、Git/其他虚拟文档和未信任工作区不会发送正文。这是安全边界，不是故障。完整说明见 [[AI 写作助手|AI-Writing]]。
+
+### 已开启，但没有自动检查
+
+- `texleaf.aiWriting.automaticReview` 必须为 `true`；
+- 停止键入后等待 `reviewDelayMs`；默认 900 毫秒，可设置为 500–10000 毫秒；
+- 继续输入会取消旧请求并重新计时；本次编辑涉及的句子优先进入局部复检队列，没有 pending 改动时纯光标导航才会选择附近句子；
+- 自动模式每批最多处理 8 个改动句子，不会后台扫描整篇论文；同一文档版本、同一句子和相同 AI 配置会去重，每版本最多自动请求 64 个不同句子；
+- 单个句子或手动正文段超过 `maxParagraphLength` 时不会发送；
+- 只有受保护 TeX、数字符号或空白的段落不会形成正文请求；
+- 运行 **TeXLeaf: AI 检查当前段落或选区** 可区分防抖问题与 API 问题。
+
+自动检查不是每按一个键就请求一次：防抖、取消和去重会合并连续操作。服务商网络延迟、处理时间、频率限制与 API 费用仍然存在，所以反馈只能是近实时；不要用本地拼写器的无延迟表现作为故障判断标准。
+
+### API Key 无效或没有权限
+
+运行 **TeXLeaf: 设置当前 AI 服务商 API Key** 重新输入。DeepSeek 官方/自定义 Chat Completions 地址与 OpenAI 官方/自定义 Responses 地址都需要当前目标认可的 API Key。ChatGPT Plus/Pro/Codex 订阅不等于 OpenAI API 额度，也不能授权 DeepSeek。Key 不在 `settings.json` 中，也不会通过普通 Settings Sync 同步；不同电脑、Profile、Stable/Insiders、本地/Remote 环境可能需要分别设置。
+
+DeepSeek 与 OpenAI Key/consent 都按规范化 Base URL 隔离。默认 `https://api.deepseek.com` 继续兼容旧版本的 `v1` DeepSeek 记录，但任意自定义 DeepSeek 地址都使用新的目标专用记录，不会复用官方 Key；OpenAI 官方与代理地址、两个 Provider 之间也不复用。切换主机、端口或路径后，需要为新目标重新确认并设置 Key。若状态栏仍显示 Key 图标，先检查当前 Provider/Base URL 是否就是设置 Key 时的目标。
+
+全部 14 个 `texleaf.aiWriting.*` 普通设置都是 application 级用户/Profile 配置，可以随 VS Code Settings Sync 同步；工作区、工作区文件夹和 `.vscode/settings.json` 不能开启 AI、重定向 Base URL、切换 Provider/模型，或改变防抖和发送长度。若项目设置看似“没有生效”，这是有意的安全边界，不是配置读取故障。
+
+不要把 Key 粘贴到 Issue、Output、截图或任何项目文件。
+
+### “AI 写作配置、模型名称、自定义 Base URL 或发送内容不符合安全限制（language-too-long）”
+
+如果该通知来自 0.8.5，这不是 Key、余额、Base URL、模型或论文正文过长。0.8.5 的控制器误把完整的输出语言说明当作 `language` 协议标签；字符串超过两个客户端共同执行的 64 字符上限，于是请求在 `fetch` 之前被本地拦截。DeepSeek/OpenAI 的官方与自定义地址都会受影响，自动句子检查、手动段落/选区检查、整篇检查、改写和行内补全也使用了同一错误参数。
+
+升级到当前 0.8.9 并运行 **Developer: Reload Window**。自 0.8.6 起，三个设置值会固定映射为短标签：`auto` → `auto`、`english` → `English`、`chinese` → `Chinese`；需要显示给作者的 `message`/`explanation` 仍由 system prompt 要求使用简体中文，`replacement` 仍保持论文原语言。无需因此重新充值或更换 Key；旧版被本地拒绝的尝试没有发出 HTTP 请求，也不会产生该次 API 费用。
+
+0.8.9 仍有意保留客户端边界：直接注入超过 64 字符、含换行或控制字符的语言标签会在联网前失败。升级后若设置页仍显示旧版或继续得到相同错误，检查是否仍启用了旧 VSIX，确认扩展详情版本后重新 Reload Window。
+
+### 余额、限流、网络或超时
+
+- 余额/计费不足：到当前 Provider/自定义服务控制台检查 API 账户；TeXLeaf 不读取余额；
+- 请求过于频繁：稍后重试，提高防抖时间，或关闭自动检查/行内补全；
+- 网络/超时：确认实际运行扩展的本地或 Remote host 可以访问当前 endpoint；DeepSeek 是规范化 Base URL 下的 `/chat/completions`，OpenAI 是规范化 Base URL 下的 `/responses`；
+- Remote/WSL/SSH/Container 的代理、防火墙和证书配置可能与桌面本机不同；
+- DeepSeek 自定义 Base URL 只兼容 Chat Completions + JSON Output；OpenAI 自定义 Base URL 只兼容 Responses + Structured Outputs，两个 Provider 不会跨协议回退；
+- 远程 Base URL 必须是 HTTPS，只有 `localhost`、`127.0.0.1`、`[::1]` 允许 HTTP；包含用户信息、查询、fragment、主机名尾随点，或路径已以对应 `/chat/completions`/`/responses` endpoint 结尾的 Base URL 会被本地拒绝，请求也不会跟随 HTTP 重定向。
+
+DeepSeek 错误解释见 [DeepSeek API Error Codes](https://api-docs.deepseek.com/quick_start/error_codes/)，价格见 [DeepSeek Models & Pricing](https://api-docs.deepseek.com/quick_start/pricing)。OpenAI 错误解释见 [OpenAI API Error Codes](https://developers.openai.com/api/docs/guides/error-codes)，Responses 契约见 [Responses API](https://developers.openai.com/api/docs/guides/migrate-to-responses)。
+
+### 返回空白、无效 JSON 或被截断
+
+这类结果不会自动修改原文。DeepSeek 仅在响应为空或 JSON 语法无效时自动重试一次；schema、字段、offset、原文或范围校验失败不会重试。DeepSeek 解析器只接受纯 JSON，或完整包住全部响应的单层 `json` fence；说明文字、多个/嵌套/不完整 fence 都会失败。缩小选区、减少单段长度、稍后重试；若持续出现，只记录日志中的安全错误子码和匿名化最小示例，不要粘贴原始响应。模型结果还必须通过 offset、`original`、可编辑范围、重叠与 TeX 控制字符校验，因此“API 成功”也不保证每条建议都会进入 TeXLeaf 装饰线、专用 Hover 与问题树。
+
+模型被要求返回零基 UTF-16 offset，但有些模型或兼容接口会按 Unicode code point、UTF-8 byte，或者把 CRLF 当成一个换行计数。TeXLeaf 会尝试这些有限解释，并只接受非空 `original` 的无歧义逐字位置；如果 `original` 在正文中重复且坐标不能消除歧义，或只有经过 Unicode、引号、大小写、空白/换行归一化才相似，就会丢弃建议而不猜测。请求协议要求模型用相邻不变原文作非空插入锚点，并在 replacement 中保留该锚点；本地验证 exact 非空锚点，但不会错误地要求每个普通替换都包含 original。
+
+常见安全子码：`empty-content` 和 `invalid-json-output` 会各自触发最多一次自动重试；`content-too-large`、`invalid-issues`、`invalid-original`、`invalid-issue-offset`、`issue-original-not-found`、`issue-location-ambiguous`、`duplicate-issue`、`overlapping-issues`、`http-body-too-large` 都不会自动重试。顶层结构失败时整批拒绝；单条无效建议只丢弃该条，真正相交的冲突组整组丢弃，完全相同的重复项去重保留一条，其他独立有效项继续显示。子码含义与完整安全边界见 [[AI 写作助手|AI-Writing#检查结果如何进入编辑器]]。
+
+OpenAI 返回 refusal、incomplete、空 output、schema 不兼容或 Structured Outputs 不受支持时也会 fail closed。自定义服务收到 `store:false` 只是请求字段；它是否实际保留或训练数据由运营方政策决定。
+
+### “42 条可审阅，另安全忽略 20 条”
+
+这不是 API Key、余额、认证或网络失败。它表示模型已经返回候选，其中 42 条被 TeXLeaf 精确、无歧义地映射到当前原文；另外 20 条因为完全重复、范围重叠、字段不安全、找不到原文或无法唯一定位而按 fail-closed 原则丢弃。被忽略的候选不会修改原文，也无需因为这个计数重设 Key 或充值。
+
+点击状态栏 TeXLeaf AI，或运行 **TeXLeaf: 显示 AI 写作问题列表**，可以在活动栏查看 42 条可审阅项、当前检查状态和不含论文正文的安全忽略摘要。列表按行号显示类别、真实严重性、`原文 → 替换` 和解释；点击条目会滚动到对应范围，并用主题自适应背景与轮廓标出当前问题，其他问题继续保留下划线，但不会移动主光标。使用上下文菜单可以应用或忽略单条建议；批量应用必须经过确认和整批重新校验。
+
+### 检查完成或点击问题时听到声音
+
+TeXLeaf 不包含音频文件，也不会主动播放检查音效。自 0.8.7 起，AI 问题不发布为 VS Code 原生 Diagnostic：编辑器只画无音频装饰线，详情由 TeXLeaf 专用 Hover 和活动栏问题树提供，Quick Fix 仍会严格校验。AI 问题因此不会进入 Problems、形成重复原生 Hover，或触发 Error/Warning marker 的 accessibility signal；点击树条目只会滚动并显示主题自适应的选中背景与轮廓，不移动主光标，也不会因为这层高亮触发诊断音效。高亮会沿稳定 issue lineage 跟随无关前文编辑，并在应用、忽略、清除、失效或关闭 AI 后自动消失。
+
+升级并 Reload Window 后如果仍有声音，先确认没有旧 TeXLeaf VSIX 同时启用，再检查 VS Code 的 `accessibility.signals.*` 设置和其他诊断扩展。TeXLeaf 不会替用户全局关闭这些辅助功能，因为那会同时影响其他语言和扩展的有效提示。
+
+### 装饰线、Hover、Quick Fix 或活动栏列表不出现
+
+- 手动检查可能确实没有发现可安全映射的问题；
+- Output 若报告丢弃若干模型建议，表示这些条目的原文锚点、坐标、字段或重叠校验失败；同批其他独立有效项仍会显示；
+- 把鼠标放到 `TeXLeaf AI` 波浪线范围内才能看到对应 Hover；
+- AI 问题不进入 **Problems** 是当前 0.8.9 的预期行为；请以装饰线、专用 Hover 和活动栏“AI 写作问题”为准；
+- 活动栏“AI 写作问题”只展示当前活动 `.tex`；可从状态栏或 **TeXLeaf: 显示 AI 写作问题列表** 打开；
+- 修改正文后，旧句与新句并集只作为局部复检上下文；问题失效只看实际编辑与累计 pending 的精确范围。与局部范围不相交的同句问题在 exact `original`、strict UTF-16 remap 和 editable prose 都成立时继续保留；在问题右端点追加词尾会使该旧问题失效。句号/空行 split/merge、同一事务多处编辑与零宽边界都会覆盖关联上下文，保存等空 change 不清结果；
+- 如果列表显示“若干个改动句子等待局部复检”，表示后续 API 请求尚未成功，其他问题没有被清空。每句成功立即合并；同批后句失败不会回滚已经成功的前句；
+- **TeXLeaf: 清除 AI 写作问题** 会持久清除标记但不修改正文；
+- “本次会话忽略”不会永久写入词典，重启扩展宿主后不再保留。
+
+### Hover 已显示，但按 `Ctrl+.` 没反应
+
+如果 Windows 正在使用微软拼音的**中文模式**，`Ctrl+.` 会先被输入法用于切换中文/英文标点，可能根本不会送到 VS Code。这不表示 TeXLeaf 没有提供 Code Action，也不是 API Key、模型、余额或其他扩展造成的响应失败。
+
+- 先按 `Shift` 把微软拼音切换为英文输入模式，再把光标放在波浪线范围内按 `Ctrl+.`；
+- 或按 `F1` / `Ctrl+Shift+P` 搜索并运行“快速修复...”；
+- 也可以右键问题范围选择“快速修复...”、点击灯泡，或在 0.8.9 的专用 Hover 中点击“应用这条建议”。
+
+Hover 链接并不会绕过安全检查：它只调用 TeXLeaf 白名单中的内部应用命令，模型文字不能生成可执行链接；后端仍重新验证当前文档版本、问题身份、范围、exact `original` 与 editable prose。真正过期的建议不会修改正文。0.8.9 没有新增专用快捷键，也不会改写用户的微软拼音或 VS Code 键位设置。
+
+### 接受建议后仍显示同一问题
+
+自 0.8.7 起，单条 Quick Fix 或确认后的“应用全部”只要写入成功，就会立即消费对应问题并更新装饰线、专用 Hover、活动栏列表和本机持久记录。比如原文 `one take` 已改成 `one takes` 后，不应继续看到仍建议 `one takes` 的旧条目；右端点追加的 `s` 也会使原 `take` 范围失效。
+
+如果正文已经是 replacement、Hover 仍显示相同 replacement，通常表示旧版把已应用问题保留在内存或精确源码缓存中，而不是 AI 又给出了一条有效新建议。先确认扩展详情显示 0.8.9，并运行 **Developer: Reload Window**。当前版本恢复缓存时会重新执行单条校验：候选若只锚定 `take`，但范围与紧邻上下文已经组成 `takes`，会作为截短范围丢弃；成功应用也会立即更新缓存。仍由旧扩展宿主残留的标记可运行 **TeXLeaf: 清除 AI 写作问题** 清理，再重新检查最小句子。若 0.8.9 在全新检查后仍可复现，请报告应用入口（Hover、灯泡、树菜单或应用全部）、应用前后的最小匿名句子和 **Output → TeXLeaf** 中不含正文的错误子码。
+
+### 连续应用时反复提示“文档已变化”
+
+旧版会把问题的绝对 UTF-16 offset 写入操作 ID。接受靠前的一条建议后，后续仍然有效的问题虽然能安全平移到新位置，却全部得到新 ID；已经显示的问题树节点或灯泡动作继续携带旧 ID，于是被笼统误报成“文档已变化”。这不是 Key、余额、模型、Base URL 或原文校验失败。
+
+0.8.8 为安全保留的问题维持稳定 lineage ID，同时继续更新当前 fingerprint、版本、范围和 offset。刷新前已经显示的节点仍会在当前正文上重新验证 exact `original` 后应用。真正过期的旧节点不会修改正文；它只会触发列表刷新和一条短状态栏提示，不再弹出信息通知，也不会播放音效。“应用全部”也会在确认后按稳定 ID 重新解析最新安全状态，等价 state 对象刷新不会误失败；正文版本已变、任一捕获问题已移除/失效/无法唯一解析，或者范围、原文或重叠校验失败时仍会整批停止。确认后才出现的其他问题不属于本批。
+
+### 重启后问题没有恢复，或恢复到不同位置
+
+0.8.8 只把已经通过安全校验的问题记录保存在当前 Profile/扩展宿主的私有 `globalStorage`。它不写当前工作区、不随 Settings Sync 同步，也不保存论文全文；另一台电脑、另一个 Profile、Stable/Insiders 或不同 Remote host 看不到同一份本机缓存是正常现象。
+
+- 只有完整源文的 UTF-16 长度和 SHA-256 与快照完全一致时，TeXLeaf 才按原 offset 重新验证每条 `original`、可编辑正文和截短 replacement；即使 hash 精确，当前范围与紧邻上下文已经组成完整 `replacement` 的旧候选也会被过滤；
+- 源文被离线/外部修改、hash/长度不匹配时不会跨源搜索相同短语，而是安全丢弃缓存并要求重新检查；即使全文一致，单条范围、原文或可编辑区失效也会丢弃该条；
+- 清除问题、关闭 AI、切换 Provider/Base URL 或清除 Key 会写入空记录，重启后不会恢复已清除建议；
+- 单文档超过 2048 条、单记录超过 2 MiB，或 Profile 缓存超过 256 个文档/32 MiB 时会按安全上限截断或清理旧记录；
+- pending、检查中状态与“本次会话忽略”不会跨重启恢复。
+
+不要手工复制或编辑缓存来绕过恢复校验。若怀疑文件损坏，先用 **TeXLeaf: 清除 AI 写作问题**；格式、UTF-8、字段、控制字符或 TeX replacement 无效的记录会被自动拒绝并清理。
+
+### 改写被拒绝
+
+改写要求连续纯正文。不要把 `\cite{...}`、公式、TeX 命令或外围大括号包含在选区中；缩小到命令之间的一句话再试。请求期间文档变化、返回内容引入反斜杠/美元号/百分号/花括号或未通过原文检查时，TeXLeaf 会保留原文。
+
+### 行内补全不显示
+
+- 确认 `texleaf.aiWriting.inlineCompletions=true`，并且 VS Code Inline Suggest 没有被全局禁用；
+- 光标需要位于已有自然语言上下文的普通正文中；
+- 数学、命令、citation 和受保护参数中不显示是预期行为；
+- 普通 Suggest 已经选中候选时，TeXLeaf 不抢占；
+- 等待 `completionDelayMs`，或运行 **TeXLeaf: 触发 AI 行内补全**；
+- 关闭 `inlineCompletions` 后不再请求是预期行为。
+
+### API 费用比预期高
+
+自动句子检查与自动行内补全都会增加请求次数。自动检查虽然不会每键联网，但每批可处理最多 8 个改动句子，同一文档版本最多自动请求 64 个不同句子；手动整篇检查每次最多 32 个正文段。DeepSeek 可使用默认 `deepseek-v4-flash`，OpenAI 可使用默认 `gpt-5.6-luna`；关闭不需要的自动子功能，提高防抖时间，降低长度上限，并优先按小选区手动检查。不使用时关闭总开关；完整费用控制见 [[AI 写作助手|AI-Writing#服务商计费与费用控制]]。
 
 ## Math Preview 不显示
 
@@ -217,7 +359,7 @@ TeXLeaf 不能从 VS Code 合并后的列表中删除另一个扩展的候选。
 
 ## 只有空框或公式模糊
 
-0.7.2 使用 Base64 `data:` URI 给 cursor decoration，避免 Windows `MAX_PATH` 造成生成了 SVG 却加载为空框。若仍为空：
+当前 `0.8.9` 使用 Base64 `data:` URI 给 cursor decoration，避免 Windows `MAX_PATH` 造成生成了 SVG 却加载为空框。若仍为空：
 
 - 确认不是旧 VSIX；
 - 刷新预览并 Reload Window；
@@ -281,6 +423,7 @@ TeXLeaf 不能从 VS Code 合并后的列表中删除另一个扩展的候选。
 - [[配置参考|Configuration]]
 - [[片段与模板|Snippets-and-Templates]]
 - [[Snippet 格式|Snippet-Format]]
+- [[AI 写作助手|AI-Writing]]
 - [[文献与 Zotero|References-and-Zotero]]
 - [[Math Preview|Math-Preview]]
 - [[开发与发布|Development-and-Release]]

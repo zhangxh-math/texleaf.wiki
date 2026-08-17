@@ -192,7 +192,7 @@ TeXLeaf 的 `extensionKind` 优先 `ui`，因此在 VS Code Desktop 的 WSL、Re
 
 VS Code 会把当前上下文中所有 Completion Provider 的返回结果合并到一个 Suggest 中。TeXLeaf 只能决定自己返回什么，**不能选择性删除、改写或隐藏 LaTeX Workshop 等第三方扩展的候选**。
 
-TeXLeaf `0.7.2` 为 `[latex]` 和 `[tex]` 提供：
+TeXLeaf `0.8.9` 为 `[latex]` 和 `[tex]` 提供：
 
 ```jsonc
 "editor.wordBasedSuggestions": "off"

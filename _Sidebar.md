@@ -1,4 +1,4 @@
-## TeXLeaf 0.7.2
+## TeXLeaf 0.8.9
 
 **开始**
 
@@ -10,6 +10,10 @@
 
 - [[片段与模板|Snippets-and-Templates]]
 - [[Snippet 格式|Snippet-Format]]
+
+**AI 写作**
+
+- [[AI 写作助手|AI-Writing]]
 
 **文献**
 

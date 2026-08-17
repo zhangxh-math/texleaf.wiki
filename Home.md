@@ -1,22 +1,23 @@
 # TeXLeaf Wiki
 
-TeXLeaf 是面向 VS Code 桌面版的 LaTeX 写作扩展，把三个彼此配合、又可以分别关闭的功能集中到一个插件中：
+TeXLeaf 是面向 VS Code 桌面版的 LaTeX 写作扩展，把四个彼此配合、又可以分别关闭的功能集中到一个插件中：
 
 1. **片段**：212 条可编辑 Snippet、四个整篇 TeX 模板、数学输入辅助和结构化管理器；
-2. **文献**：项目 bibliography 与 Zotero/Better BibTeX 联动的 VS Code 原生引用补全；
-3. **预览**：离线 MathJax 4 SVG 活动公式预览。
+2. **AI 写作**：默认关闭、由用户自己的 DeepSeek Chat Completions 或 OpenAI Responses API 驱动的正文检查、改写与行内补全；
+3. **文献**：项目 bibliography 与 Zotero/Better BibTeX 联动的 VS Code 原生引用补全；
+4. **预览**：离线 MathJax 4 SVG 活动公式预览。
 
-本 Wiki 对应 TeXLeaf `0.7.2`。扩展支持 Windows、macOS 和 Linux 上的 VS Code `1.98+`。Math Preview 的产品方向受到 Ultra Math Preview 与 hscopes-booster 启发，TeXLeaf 当前把活动公式渲染资源随 VSIX 一起提供；扩展不接管 LaTeX 编译流程。完整来源和联合开发说明见 [[致谢与联合开发|Acknowledgements-and-Development]]。
+本 Wiki 对应 TeXLeaf `0.8.9`。扩展支持 Windows、macOS 和 Linux 上的 VS Code `1.98+`。AI 写作需要用户自行提供所选服务商的 API Key；默认 Provider 是 DeepSeek，默认请求 `https://api.deepseek.com/chat/completions`，也可配置兼容 Chat Completions + JSON Output 的 Base URL。OpenAI Provider 默认使用 `gpt-5.6-luna` 和 `https://api.openai.com/v1/responses`，也可配置兼容 Responses + Structured Outputs 的 Base URL。Math Preview 的产品方向受到 Ultra Math Preview 与 hscopes-booster 启发，TeXLeaf 当前把活动公式渲染资源随 VSIX 一起提供；扩展不接管 LaTeX 编译流程。完整来源和联合开发说明见 [[致谢与联合开发|Acknowledgements-and-Development]]。
 
 ## 安装
 
 1. 优先打开 [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=zhangxh-math.texleaf) 安装 `zhangxh-math.texleaf`。
-2. Marketplace 首次发布完成前，也可以从项目的 [GitHub Releases](https://github.com/zhangxh-math/texleaf/releases) 下载 `texleaf-0.7.2.vsix`。
+2. 也可以从项目的 [GitHub Releases](https://github.com/zhangxh-math/texleaf/releases) 下载对应版本的 VSIX。
 3. 使用 VSIX 时，在 VS Code 运行 **Extensions: Install from VSIX...**，选择下载的文件并按提示重新加载窗口。
 
 源码仓库只保存源码、测试、模板、文档和许可证。`*.vsix`、构建目录和其他二进制产物不会提交到源码分支；经过验证的 VSIX 只作为 GitHub Release 资产发布。详见 [[开发与发布|Development-and-Release]]。
 
-从旧 `local-lab.texleaf` 升级时，不要直接卸载旧版：先保存修改和备份自定义模板，安装新版后禁用旧版并 Reload Window，让 `zhangxh-math.texleaf` 检查并迁移同一 Profile 的有效全局 Snippet；确认数据无误后再卸载旧版。完整步骤与模板/Settings Sync 边界见 [[片段与模板|Snippets-and-Templates#从旧-Publisher-身份升级]]。
+从旧 `local-lab.texleaf` 升级时，不要直接卸载旧版：先保存修改和备份自定义模板，安装新版后禁用旧版并 Reload Window，让 `zhangxh-math.texleaf` 检查并迁移同一 Profile 的有效全局 Snippet；确认数据无误后再卸载旧版。完整步骤与模板/Settings Sync 边界见 [[片段与模板|Snippets-and-Templates#从旧-publisher-身份升级]]。
 
 ## 三分钟上手
 
@@ -34,6 +35,21 @@ TeXLeaf 是面向 VS Code 桌面版的 LaTeX 写作扩展，把三个彼此配�
 | `//`（数学区域） | 带 tabstop 的 `\frac{...}{...}` |
 
 按 `Ctrl+Shift+P` / `Cmd+Shift+P` 运行 **TeXLeaf: 管理 Snippet 与模板**，可以搜索、添加、复制、修改、删除和批量替换 Snippet 或模板。完整说明见 [[片段与模板|Snippets-and-Templates]]；自定义规则语法见 [[Snippet 格式|Snippet-Format]]。
+
+### AI 写作
+
+AI 写作安装后默认关闭，不会自动发送论文。首次使用时：
+
+1. 在受信任工作区打开一个已有文件名和路径的本地/Remote `.tex`；
+2. 在 Settings 选择 DeepSeek 或 OpenAI，并确认该 Provider 的模型和 Base URL；
+3. 运行 **TeXLeaf: 切换 AI 写作助手**；
+4. 核对提示中的实际正文接收目标、隐私与独立计费说明；
+5. 确认后，在密码输入框中设置当前服务商/当前 Base URL 专用的 API Key；
+6. 在普通正文中运行 **TeXLeaf: AI 检查当前段落或选区**。
+
+建议通过编辑器装饰线、TeXLeaf 专用 Hover、灯泡 Quick Fix 和活动栏“AI 写作问题”列表显示；0.8.9 的 Hover 还可以直接点击“应用这条建议”，该白名单内部命令仍会在后端重新核对文档版本、问题身份、范围、exact `original` 与 editable prose。AI 问题不发布为原生 Diagnostic，也不会重复进入 Problems。TeXLeaf 还支持整篇分段检查、纯正文改写和可单独关闭的行内补全。注释、citation、label、URL、代码环境和未知 TeX 结构会先在本地按 fail-closed 原则等长遮罩；公式改用不可编辑的等长语义占位符，公式内容不会发送，模型却能知道此处有 inline/display formula，从而保持语法上下文。TeXLeaf 0.8.9 能安全处理模型按 UTF-16、Unicode code point、UTF-8 byte 或 CRLF 换行计数返回的常见 offset 差异，但只接受 `original` 的无歧义逐字映射；用户的语言设置会先映射为 `auto` / `English` / `Chinese` 短标签，避免在本地误触发 `language-too-long`；`message`/`explanation` 仍要求简体中文，`replacement` 保持正文原语言。完整的发送范围、SecretStorage、费用与安全边界见 [[AI 写作助手|AI-Writing]]。
+
+“AI 写作问题”列表按行号展示类别、真实严重性、`原文 → 替换` 与解释，支持单条应用/忽略，以及确认后重新校验的“应用全部”。点击条目会滚动到问题范围，并给对应正文叠加主题自适应背景与轮廓；其他问题仍保留下划线。该高亮不移动主光标、不触发诊断音效，会沿稳定 issue lineage 跟随无关前文编辑，并在应用、忽略、清除、失效或关闭 AI 后自动移除。单条或批量应用成功后，对应问题会立即从装饰线、Hover、树和持久缓存中消费；在问题右端点追加词尾也会使旧词形建议失效。安全平移的未受影响问题会保留稳定 lineage ID，因此刷新前已经显示的树节点或 Quick Fix 仍可在当前正文上重新验证并应用；真正失效的旧节点只刷新列表并显示短状态栏提示，不再弹出“文档已变化”或播放音效。“应用全部”确认后会按稳定 ID 重新解析当前安全问题，等价 state 对象刷新不会误终止；正文版本已变、任一捕获问题已移除/失效/无法唯一解析，或者范围、原文或重叠校验失败时仍整批拒绝。确认后才出现、未被确认的其他建议不属于这一批。当前正文若已由候选的 `original` 范围加紧邻上下文组成完整 `replacement`，该截短候选会在线上校验和缓存恢复时被拒绝。自动检查把旧句与新句并集作为 provider 上下文，但只让实际编辑及累计 pending 的精确范围失效：同一句中不相交的问题在 exact `original`、strict UTF-16 remap 与 editable prose 都成立时继续保留；自动回应也只替换命中局部范围或与新问题相交的旧项。句号/空行 split/merge、多处编辑、零宽边界和中文无空格分句都纳入该模型。每句成功立即合并，后续 API 失败不回滚前句；剩余 pending 句子会明确显示。每批最多 8 句，每版本最多自动请求 64 个不同句子，手动整篇每次最多 32 个正文段。保存等空 change 不清结果。TeXLeaf 不播放音频；装饰线与专用 Hover 不产生原生 Diagnostic 的重复 Hover 或 Error/Warning accessibility signal，树仍显示真实严重性。Windows 微软拼音中文模式会优先占用 `Ctrl+.` 切换中英文标点；可按 `Shift` 切到英文输入模式再使用该键，或通过 `F1` / Command Palette、右键、灯泡及 Hover 链接应用建议。TeXLeaf 没有新增专用快捷键。经过校验的问题会在本机 `globalStorage` 跨重启恢复，但不写工作区、不 Sync、不保存论文全文；只有完整源码长度与 SHA-256 和快照完全一致时才按原 offset 恢复，外部改动、旧截短记录或缓存不匹配会安全丢弃并要求重检。网络延迟、限额与费用决定它是近实时，而不是每键联网的本地即时检查；总开关仍默认关闭。
 
 ### 文献
 
@@ -65,20 +81,24 @@ TeXLeaf 专注于 VS Code 源码编辑器中的活动公式轻量预览，不提
 @ext:zhangxh-math.texleaf
 ```
 
-用户可见设置严格分为三组：
+用户可见设置严格分为四组：
 
 - **TeXLeaf · 片段**
 - **TeXLeaf · 文献**
+- **TeXLeaf · AI 写作**
 - **TeXLeaf · 预览**
 
-全部 38 个设置、默认值、命令和快捷键见 [[配置参考|Configuration]]。
+全部 52 个设置、默认值、命令和快捷键见 [[配置参考|Configuration]]。
 
 ## 支持范围与重要边界
 
 - 编辑功能只在已保存的 `.tex` 或 `.bib` 文件中运行；Untitled、`.md` 和其他后缀不会因为 language ID 看起来像 LaTeX 就自动展开。
+- AI 写作更严格：只在受信任窗口中已有文件名和路径的本地 `file:` 或 Remote `vscode-remote:` `.tex` 正文运行；`.bib` 不会发送。请求使用当前编辑器内存内容，因此可能包含尚未写入磁盘的编辑。功能默认关闭，全部 14 个普通设置只能位于用户/Profile application 层并可随 Settings Sync 同步；工作区不能开启、重定向或换模型，SecretStorage Key 与 consent 不同步。
+- TeXLeaf AI 提供 Grammarly 风格工作流，但不是 Grammarly 的功能等价实现；模型建议需要作者复核。DeepSeek、OpenAI API 和自定义 Chat Completions/Responses 服务各自独立计费，ChatGPT Plus/Pro/Codex 订阅不等于 OpenAI API 额度。
+- DeepSeek 自定义 Base URL 只支持 `{Base URL}/chat/completions` 与 JSON Output；OpenAI 自定义 Base URL 只支持 `{Base URL}/responses` 与 Structured Outputs。远程地址必须使用 HTTPS，只有 loopback 可用 HTTP，请求不会跟随重定向或跨协议回退。每个规范化 URL 使用独立 Key/consent；默认 DeepSeek 官方 URL 继续兼容旧 `v1` 记录，自定义 URL 绝不复用。TeXLeaf 对 OpenAI 发送 `store:false`，但第三方是否存储或训练仍由其政策决定。
 - Zotero 请求固定连接 `127.0.0.1`，不会连接任意远程主机，也不会访问 Zotero 云端账户。
 - 未信任工作区不会访问 Zotero 端口、创建 bibliography 或加载项目附加 Snippet 文件。
-- VS Code 会合并所有 Completion Provider。TeXLeaf 能控制自己的候选，但不能删除 LaTeX Workshop 等第三方扩展提供的 citation 候选；详见 [[文献与 Zotero|References-and-Zotero#与-LaTeX-Workshop-及其他补全共存]]。
+- VS Code 会合并所有 Completion Provider。TeXLeaf 能控制自己的候选，但不能删除 LaTeX Workshop 等第三方扩展提供的 citation 候选；详见 [[文献与 Zotero|References-and-Zotero#与-latex-workshop-及其他补全共存]]。
 - Math Preview 是不改变文档内容的 decoration 浮层，不能给正文真正预留空间；超宽公式右端可能被编辑器裁切。
 - Settings Sync 由用户自行开启；它同步有效的 Profile 内部库，不等同于实时协作编辑，也不会自动在另一台机器安装手工分发的 VSIX。
 
@@ -86,6 +106,7 @@ TeXLeaf 专注于 VS Code 源码编辑器中的活动公式轻量预览，不提
 
 - [[片段与模板|Snippets-and-Templates]]
 - [[Snippet 格式|Snippet-Format]]
+- [[AI 写作助手|AI-Writing]]
 - [[文献与 Zotero|References-and-Zotero]]
 - [[Math Preview|Math-Preview]]
 - [[配置参考|Configuration]]
