@@ -1,6 +1,6 @@
 # Math Preview
 
-TeXLeaf `0.8.9` 内置活动公式预览。它的产品方向受到 [Ultra Math Preview](https://github.com/yfzhao20/vscode-ultra-math-preview) 与 [hscopes-booster](https://github.com/yfzhao20/hscopes-booster) 启发；当前版本使用随 VSIX 提供的 MathJax `4.1.3` 和 New Computer Modern SVG 字体渲染活动公式。更完整的来源说明见 [[致谢与联合开发|Acknowledgements-and-Development]]。
+TeXLeaf `0.8.11` 内置活动公式预览。它的产品方向受到 [Ultra Math Preview](https://github.com/yfzhao20/vscode-ultra-math-preview) 与 [hscopes-booster](https://github.com/yfzhao20/hscopes-booster) 启发；当前版本使用随 VSIX 提供的 MathJax `4.1.3` 和 New Computer Modern SVG 字体渲染活动公式。更完整的来源说明见 [[致谢与联合开发|Acknowledgements-and-Development]]。
 
 预览只读当前活动公式，不修改 TeX 文档、字符偏移、选择区或撤销历史。
 
@@ -112,6 +112,10 @@ VS Code 稳定 API 不公开编辑器内容视口的可靠像素右边界。TeXL
 - 过时 generation 的结果不会覆盖新文档版本；
 - 4,000 行或 1 MiB 以上大文档自动把防抖至少提高到 300 ms。
 
+`cursor` / `both` 在连续输入时采用 last-known-good（stale-while-revalidate）策略：文档变化只重新调度，不先清空现有卡片；下一张有效 SVG 通过同一个稳定 decoration 原位换帧。临时不完整 TeX 或中间渲染失败有 750 ms 宽限，新输入或成功渲染会取消旧失败计时；Hover SVG 只在实际请求 Hover 时写入扩展私有缓存，不阻塞 cursor 帧更新。这样可避免每次按键造成“消失—重现”，同时仍拒绝过时 generation 覆盖新内容。
+
+旧卡片不会无限保留：光标离开可识别公式、禁用预览、运行 **TeXLeaf: 关闭当前 Math Preview**，或停在无效状态超过 750 ms 后都会清理。`hover` 使用 VS Code 原生 Hover；编辑器在输入时可能主动关闭它，因此连续输入稳定性特指 cursor decoration，不承诺改变原生 Hover 的生命周期。
+
 cursor 卡片宽度超过 40em 时会等比缩放；256em 高度只是异常 TeX 几何的绘制安全上限，不是把普通长公式强行压成 8em。
 
 可通过 `texleaf.mathPreview.debounceMs`、`scale` 和 `maxSourceLength` 调整开销。完整默认值见 [[配置参考|Configuration]]。
@@ -192,13 +196,15 @@ cursor 预览使用 Monaco decoration 的固定 `::before` 兼容层，因为 VS
 
 | 症状 | 处理 |
 | --- | --- |
-| 只有圆角空框 | 运行刷新命令；确认当前是 0.8.9；查看 Output 中 MathJax/资产错误 |
+| 只有圆角空框 | 运行刷新命令；确认当前是 0.8.11；查看 Output 中 MathJax/资产错误 |
 | 深色公式模糊 | 检查 VS Code zoom/系统缩放；切换默认主题比较；不要用全局 CSS 给 SVG 加 stroke |
 | 卡片遮住相邻行 | 增加公式附近空白行，改用 `hover`，或显式 `above`/`below` |
 | 行间公式右端被裁切 | 这是保持 opening 对齐的已知边界；可降低 `scale` 或临时横向滚动 |
 | 预览没对齐 | 检查 opening delimiter、Tab Size；提供最小复现和截图 |
 | 自定义宏不生效 | 键不要带 `\`；检查长度/数量；运行刷新命令；简化定义 |
-| 非法公式频繁闪烁 | 完成缺失分隔符，或增加 debounce；失败会冷却并清除旧卡片 |
+| 持续输入时 cursor 卡片每键消失 | 确认已升级到 0.8.11；cursor/both 会保留 last-known-good 并原位换帧，短暂失败宽限 750 ms |
+| 停在非法公式后旧卡片仍短暂显示 | 这是 750 ms 宽限；继续完成公式，或等待清理。离开公式、禁用和 Dismiss 会立即清理 |
+| 原生 Hover 输入时关闭 | VS Code 控制 Hover 生命周期；需要连续输入稳定显示时使用 `cursor` 或 `both` |
 | 大文档更新慢 | 大文档自动至少 300 ms；可进一步提高 debounce、降低 maxSourceLength |
 
 更详细的日志与平台排查见 [[故障排查|Troubleshooting]]。

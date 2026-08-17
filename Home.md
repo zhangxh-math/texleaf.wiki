@@ -7,7 +7,7 @@ TeXLeaf 是面向 VS Code 桌面版的 LaTeX 写作扩展，把四个彼此配�
 3. **文献**：项目 bibliography 与 Zotero/Better BibTeX 联动的 VS Code 原生引用补全；
 4. **预览**：离线 MathJax 4 SVG 活动公式预览。
 
-本 Wiki 对应 TeXLeaf `0.8.9`。扩展支持 Windows、macOS 和 Linux 上的 VS Code `1.98+`。AI 写作需要用户自行提供所选服务商的 API Key；默认 Provider 是 DeepSeek，默认请求 `https://api.deepseek.com/chat/completions`，也可配置兼容 Chat Completions + JSON Output 的 Base URL。OpenAI Provider 默认使用 `gpt-5.6-luna` 和 `https://api.openai.com/v1/responses`，也可配置兼容 Responses + Structured Outputs 的 Base URL。Math Preview 的产品方向受到 Ultra Math Preview 与 hscopes-booster 启发，TeXLeaf 当前把活动公式渲染资源随 VSIX 一起提供；扩展不接管 LaTeX 编译流程。完整来源和联合开发说明见 [[致谢与联合开发|Acknowledgements-and-Development]]。
+本 Wiki 对应 TeXLeaf `0.8.11`。扩展支持 Windows、macOS 和 Linux 上的 VS Code `1.98+`。AI 写作需要用户自行提供所选服务商的 API Key；默认 Provider 是 DeepSeek，默认请求 `https://api.deepseek.com/chat/completions`，也可配置兼容 Chat Completions + JSON Output 的 Base URL。OpenAI Provider 默认使用 `gpt-5.6-luna` 和 `https://api.openai.com/v1/responses`，也可配置兼容 Responses + Structured Outputs 的 Base URL。Math Preview 的产品方向受到 Ultra Math Preview 与 hscopes-booster 启发，TeXLeaf 当前把活动公式渲染资源随 VSIX 一起提供；扩展不接管 LaTeX 编译流程。完整来源和联合开发说明见 [[致谢与联合开发|Acknowledgements-and-Development]]。
 
 ## 安装
 
@@ -35,6 +35,10 @@ TeXLeaf 是面向 VS Code 桌面版的 LaTeX 写作扩展，把四个彼此配�
 | `//`（数学区域） | 带 tabstop 的 `\frac{...}{...}` |
 
 按 `Ctrl+Shift+P` / `Cmd+Shift+P` 运行 **TeXLeaf: 管理 Snippet 与模板**，可以搜索、添加、复制、修改、删除和批量替换 Snippet 或模板。完整说明见 [[片段与模板|Snippets-and-Templates]]；自定义规则语法见 [[Snippet 格式|Snippet-Format]]。
+
+0.8.10 起，原生 Suggest 只显示与光标前输入具有非空 trigger 前缀匹配的 TeXLeaf 片段；继续输入后已经不再匹配的条目会被移除。要不依赖当前输入浏览当前上下文可直接插入的普通片段，请按 `Ctrl+Alt+L`（macOS 为 `Cmd+Alt+L`）。默认开启 Tabout 时，Suggest 已打开且当前位置确实有可越过的右括号、`\rangle` 或数学结束分隔符，`Tab` 才会优先跳出；没有真实 Tabout 目标时仍接受 VS Code 当前选中的补全。数学区域的活动 Snippet Session 若仍有下一 tabstop，会先关闭 Suggest、再前往该占位符；Suggest/Tabout 路径不会抢占精确 TeXLeaf trigger、Inline Suggest、Rename 输入框或 Matrix action 的既有优先级。
+
+0.8.11 修复了无显式 tabstop 的普通片段在自动放大括号后的光标位置：例如 `(sum)` 展开成 `\left(\sum|\right)`，可以在右定界符内继续输入；输入 `+`、上下标等内容、使当前位置没有精确手动片段 trigger 后，按一次 `Tab` 可跳出。刚停在 `\sum` 后直接按 `Tab` 时，既有 `sum`-limits 手动片段仍优先展开；原本带 tabstop 的片段仍按自身顺序导航。
 
 ### AI 写作
 
@@ -70,6 +74,8 @@ TeXLeaf 的原生 Suggest 条目左侧只显示**标题和来源**；选中后�
 - 行间公式与 opening delimiter 对齐；
 - 深浅主题使用不同的高对比公式色和光标色；
 - 渲染在扩展自带的后台 Worker 中离线完成。
+
+`cursor` / `both` 在连续输入时保留 last-known-good 预览，并用单一稳定 decoration 原位换帧；临时渲染失败有 750 ms 宽限，Hover SVG 按需写盘，因此 cursor 卡片不会再每键消失。离开公式、禁用、Dismiss 或停在无效状态超过宽限仍会清理。原生 `hover` 在输入时仍可能由 VS Code 自行关闭。
 
 TeXLeaf 专注于 VS Code 源码编辑器中的活动公式轻量预览，不提供整篇所见即所得替换或内置 PDF 面板。原因和定位边界见 [[Math Preview|Math-Preview]]。
 

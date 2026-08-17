@@ -1,6 +1,6 @@
 # 开发与发布
 
-本页说明 TeXLeaf `0.8.9` 的源码结构、验证门禁、跨平台验收和 Marketplace/GitHub Release 流程。贡献代码前请同时阅读 [[片段与模板|Snippets-and-Templates]]、[[AI 写作助手|AI-Writing]]、[[文献与 Zotero|References-and-Zotero]]、[[Math Preview|Math-Preview]] 和 [[致谢与联合开发|Acknowledgements-and-Development]]，避免破坏已经明确的产品边界。
+本页说明 TeXLeaf `0.8.11` 的源码结构、验证门禁、跨平台验收和 Marketplace/GitHub Release 流程。贡献代码前请同时阅读 [[片段与模板|Snippets-and-Templates]]、[[AI 写作助手|AI-Writing]]、[[文献与 Zotero|References-and-Zotero]]、[[Math Preview|Math-Preview]] 和 [[致谢与联合开发|Acknowledgements-and-Development]]，避免破坏已经明确的产品边界。
 
 ## 环境要求
 
@@ -130,7 +130,7 @@ Worker 与 extension 分别 bundle；VSIX 中不包含 `src/`、`test/` 或 node
 - AI 正文 allowlist/fail-closed 遮罩、公式等长语义占位、UTF-16/code point/UTF-8/CRLF offset 精确重定位、逐条响应校验、DeepSeek/OpenAI 请求契约、`auto`/`English`/`Chinese` 有界语言标签、简体中文说明/原语言 replacement、Base URL/Secret 身份隔离、脱敏安全子码，以及自动检查去重/取消、句子上下文+问题级增量保留、部分成功提交、无原生 Diagnostic UI、exact-source-only 本机问题恢复与活动栏 pending 问题树模型；
 - Math Preview 扫描、宏、光标、SVG、主题和布局。
 
-测试数量会随版本增加，不应在 Wiki 固定为永久不变的数字；0.8.9 发布候选应以当次 `pnpm test` 的全绿结果为准。
+测试数量会随版本增加，不应在 Wiki 固定为永久不变的数字；0.8.11 发布候选应以当次 `pnpm test` 的全绿结果为准。
 
 ### Bundle smoke
 
@@ -144,8 +144,10 @@ Worker 与 extension 分别 bundle；VSIX 中不包含 `src/`、`test/` 或 node
 - 片段、模板、键位、迁移、备份、Sync；
 - 管理器相关入口；
 - 原生 citation label/detail/documentation/range/filter；
+- 普通片段 Suggest 的非空 trigger 前缀过滤，以及 Suggest 可见时“真实 Tabout 目标优先、否则接受所选补全”的 Tab 分流；
 - AI 命令（含显示问题列表/应用全部）与 14 项 application 级设置清单、900 毫秒默认检查防抖、默认关闭、受信任 `.tex` 作用域、双 Provider 和无对应 Key/consent 时不联网；工作区设置不能开启、重定向、换模型或改变费用相关参数；
 - Math Preview Hover、安全 SVG 和主题；
+- Math Preview cursor/both 的 last-known-good、稳定 decoration 原位换帧、750 ms 失败宽限、按需 Hover 资产和终止状态清理；
 - `.tex`/`.bib`/Untitled/多根作用域。
 
 临时目录删除前会验证它确实是由本次 `mkdtemp` 创建的目标，避免递归删除错误路径。
@@ -159,6 +161,7 @@ Worker 与 extension 分别 bundle；VSIX 中不包含 `src/`、`test/` 或 node
 - `display`
 - `nested-display`
 - `tall-display`
+- `typing-stability`
 
 Windows 开发机可运行：
 
@@ -166,9 +169,11 @@ Windows 开发机可运行：
 node .\test\run-math-preview-visual-host.cjs --scenario multiline-inline --placement auto --theme dark
 node .\test\run-math-preview-visual-host.cjs --scenario nested-display --placement auto --theme light --debug-port 9339
 node .\test\math-preview-cdp-check.cjs --port 9339 --scenario nested-display
+node .\test\run-math-preview-visual-host.cjs --scenario typing-stability --placement auto --theme dark --debug-port 9341
+node .\test\math-preview-cdp-check.cjs --port 9341 --scenario typing-stability
 ```
 
-CDP 只绑定 `127.0.0.1`，检查真实 Monaco `::before` 几何而不修改用户窗口。`nested-display` 要求卡片与 opening delimiter 误差不超过 3 px；`tall-display` 要求高度未被错误压缩并保持上方尾部策略。
+CDP 只绑定 `127.0.0.1`。几何场景检查真实 Monaco `::before`：`nested-display` 要求卡片与 opening delimiter 误差不超过 3 px，`tall-display` 要求高度未被错误压缩并保持上方尾部策略。`typing-stability` 在专用临时夹具中连续输入并采样，要求防抖/渲染期间没有零 decoration 空帧、成功结果原位换帧、过时失败不能清除新输出，并验证离开公式、禁用/Dismiss 与停在无效状态超过 750 ms 后仍会清理。
 
 这些视觉辅助脚本当前以 Windows 的 Code.exe/窗口环境作为主要、经过验证的自动化入口；虽然部分 runner 可通过环境变量指向其他可执行文件，但不能把它当作已完成的 macOS GUI 自动化。`test/` 和这些脚本由 `.vscodeignore` 排除，**不会进入 VSIX**，因此不影响 macOS/Linux 运行时兼容性。
 
@@ -186,6 +191,15 @@ CDP 只绑定 `127.0.0.1`，检查真实 Monaco `::before` 几何而不修改用
 8. 确认没有调用 Windows 路径、PowerShell、Code.exe 或测试脚本。
 
 Linux 也应至少在一个常见发行版/桌面会话做安装、片段、引用回环和预览冒烟，特别注意 Snap/Flatpak 沙箱与 Wayland 分数缩放。
+
+## 片段与 Tab 手工验收
+
+1. 在数学区域输入 `+`，确认可看到 `+-`；继续输入成 `+1`，刷新后的 Suggest 不得继续保留该 TeXLeaf 条目。
+2. 在 `\(...^{+}\)` 中把光标放在 `+` 与指数右花括号之间，确认 `+-` 已在 Suggest 中选中后按 `Tab`；应越过真实右括号，不得接受该候选。
+3. 在 `$+x$` 中把光标放在 `+` 与 `x` 之间；`+-` 已选中时按 `Tab` 应接受该原生补全，因为右侧普通公式内容使当前位置没有真实 Tabout 目标，不得吞键或插入缩进。
+4. 数学区域的活动 Snippet Session 中显示竞争 Suggest，确认 Tab 先关闭 Suggest、再前往下一 tabstop；完整 TeXLeaf trigger、Inline Suggest、Rename 输入框与配置的 Matrix/Align action 分别验收，确认 Suggest/Tabout 绑定不抢占既有优先级。
+5. 按 `Ctrl+Alt+L`（macOS 为 `Cmd+Alt+L`），确认没有输入 trigger 前缀时仍可浏览和插入当前上下文可直接插入的普通片段。
+6. 在 `$()$` 的圆括号内输入 `sum`，确认得到 `$\left(\sum|\right)$`；再输入 `+` 使当前位置没有精确手动片段 trigger，按一次 `Tab` 应跳到 `\right)` 后。刚停在 `\sum` 后直接按 `Tab` 时，既有 `sum`-limits 手动片段优先展开属于预期；本身带 tabstop 的片段不得被合成占位符打乱顺序。
 
 ## 管理器手工验收
 
@@ -279,18 +293,18 @@ Linux 也应至少在一个常见发行版/桌面会话做安装、片段、引�
 
 ## Release 检查清单
 
-1. 更新 `package.json` 版本为 `0.8.9`，同步 README/CHANGELOG；
+1. 更新 `package.json` 版本为 `0.8.11`，同步 README/CHANGELOG；
 2. 确认 README 按片段、AI 写作、文献、预览四部分描述，并准确说明 AI 默认关闭、DeepSeek Chat Completions/OpenAI Responses、两个独立自定义 Base URL、14 个 application 级设置、按目标隔离凭据、独立计费和隐私边界；
 3. 检查出厂 article 模板使用 `\bibliographystyle{alpha}`；
 4. 运行 `pnpm install --frozen-lockfile`（CI/干净环境）；
 5. 运行 `pnpm run release:verify`；
 6. 完成 Windows、macOS、Linux 对应的自动/人工验收；
-7. 运行 `pnpm run package` 生成 `texleaf-0.8.9.vsix`；
+7. 运行 `pnpm run package` 生成 `texleaf-0.8.11.vsix`；
 8. 用 `vsce ls --no-dependencies` 或解包检查 VSIX 清单；
 9. 确认不包含 `src/`、`test/`、`.git/`、node_modules 散目录、旧 VSIX、日志或用户数据；
 10. 在全新隔离 Profile 安装**最终 VSIX**再做一次管理器、AI 默认关闭/无 Key 不联网、citation 和 Math Preview 冒烟；
 11. 记录文件大小和 SHA-256；
-12. 提交可审阅的源码变更，创建签名/普通 tag `v0.8.9`；
+12. 提交可审阅的源码变更，创建签名/普通 tag `v0.8.11`；
 13. 推送源码分支和 tag；
 14. 创建 GitHub Release，把 VSIX 作为 Release asset 上传；
 15. 下载 Release 资产复核哈希和安装。
@@ -311,18 +325,18 @@ out/
 
 - Git commit：TypeScript、package/lockfile、模板、测试、README、许可证；
 - Git tag：对应可复现版本；
-- GitHub Release：`texleaf-0.8.9.vsix`、release notes，可选哈希；
+- GitHub Release：`texleaf-0.8.11.vsix`、release notes，可选哈希；
 - 不把 VSIX 通过 Git LFS 或普通 Git 放进源码历史；
 - 不把本地 `dist/` 当作源码提交。
 
 示例（确认仓库、tag 和权限后执行）：
 
 ```bash
-git tag v0.8.9
+git tag v0.8.11
 git push origin main
-git push origin v0.8.9
-gh release create v0.8.9 texleaf-0.8.9.vsix \
-  --title "TeXLeaf 0.8.9" \
+git push origin v0.8.11
+gh release create v0.8.11 texleaf-0.8.11.vsix \
+  --title "TeXLeaf 0.8.11" \
   --generate-notes
 ```
 
@@ -345,7 +359,7 @@ git clone https://github.com/zhangxh-math/texleaf.wiki.git texleaf.wiki
 # 将 .wiki-publish/*.md 放入 texleaf.wiki/
 cd texleaf.wiki
 git add Home.md _Sidebar.md *.md
-git commit -m "Document TeXLeaf 0.8.9"
+git commit -m "Document TeXLeaf 0.8.11"
 git push origin master
 ```
 

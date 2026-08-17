@@ -1,6 +1,6 @@
 # 故障排查
 
-本页按“片段、AI 写作、文献、预览”四部分排查 TeXLeaf `0.8.9`。多数问题可以通过确认文件作用域、设置覆盖、工作区信任、第三方扩展和 **Output → TeXLeaf** 日志定位。
+本页按“片段、AI 写作、文献、预览”四部分排查 TeXLeaf `0.8.11`。多数问题可以通过确认文件作用域、设置覆盖、工作区信任、第三方扩展和 **Output → TeXLeaf** 日志定位。
 
 ## 先做这六步
 
@@ -55,7 +55,17 @@
 
 `dm` 使用文本模式和词边界。它不会在较长单词内部、数学区域、Untitled 或不受支持文件中展开。中文输入法 composition 期间，扩展会避免对尚未提交的组合文本重复处理；提交完成后如仍未展开，按 Tab，并附最小复现报告。
 
+### 公式末尾按 Tab 却插入了 Suggest 片段
+
+先确认扩展详情显示 `0.8.11` 并 Reload Window。自 0.8.10 起只向原生 Suggest 返回具有非空 trigger 前缀匹配的 TeXLeaf 片段：例如输入 `+` 时可以出现 `+-`，继续输入为 `+1` 后该条目应被移除。完全无关的 `+-`、`sq` 等条目仍停留时，先关闭其他扩展比较；VS Code 会合并所有 Completion Provider，TeXLeaf 无法删除 LaTeX Workshop 等扩展返回的候选。
+
+默认开启 Tabout 时，Suggest 打开后按 `Tab` 的预期决策是：精确 TeXLeaf trigger 兜底优先；否则，当前位置实际存在右括号、`\rangle` 或数学结束分隔符时执行 Tabout，没有真实跳出目标时接受当前选中的原生补全。数学区域的活动 Snippet Session 若仍有下一 tabstop，会先关闭 Suggest、再前往该占位符；Inline Suggest、Rename 输入框和 Matrix action 会排除 Suggest/Tabout 绑定，继续使用原来的 Tab 优先级。需要绕开当前输入浏览当前上下文可直接插入的普通片段时使用 `Ctrl+Alt+L`（macOS 为 `Cmd+Alt+L`）。
+
 ## 自动分数、括号与 Matrix
+
+### `(sum)` 展开后光标跑到 `\right)` 外
+
+先确认扩展详情显示 `0.8.11` 并 Reload Window。当前版本对没有显式 tabstop 的普通片段，会在自动放大整个括号范围后恢复相对光标：`(sum)` 应得到 `\left(\sum|\right)`。继续输入 `+`、上下标等内容应留在括号内；当当前位置没有精确手动片段 trigger 时，按一次 `Tab` 才跳到 `\right)` 之后。刚停在 `\sum` 后直接按 `Tab` 会优先展开既有 `sum`-limits 手动片段，这是预期优先级。片段本身已有 tabstop 时继续遵守它的占位符顺序；如果仍直接落到外侧，请记录最小片段定义、输入前后的源码和是否存在其他活动 Snippet Session。
 
 ### `1/2` 没变成分式
 
@@ -80,7 +90,7 @@ left/right 智能 Enter 只处理唯一、顶层、安全配对。遇到嵌套 p
 
 ### 一直显示“正在载入”
 
-- 升级到当前 `0.8.9`；
+- 升级到当前 `0.8.11`；
 - 运行 **Developer: Reload Window**；
 - 打开 **Developer: Toggle Developer Tools**，查看 Webview CSP/脚本错误；
 - 检查 Profile 是否允许扩展 globalStorage 写入；
@@ -244,9 +254,9 @@ DeepSeek 与 OpenAI Key/consent 都按规范化 Base URL 隔离。默认 `https:
 
 如果该通知来自 0.8.5，这不是 Key、余额、Base URL、模型或论文正文过长。0.8.5 的控制器误把完整的输出语言说明当作 `language` 协议标签；字符串超过两个客户端共同执行的 64 字符上限，于是请求在 `fetch` 之前被本地拦截。DeepSeek/OpenAI 的官方与自定义地址都会受影响，自动句子检查、手动段落/选区检查、整篇检查、改写和行内补全也使用了同一错误参数。
 
-升级到当前 0.8.9 并运行 **Developer: Reload Window**。自 0.8.6 起，三个设置值会固定映射为短标签：`auto` → `auto`、`english` → `English`、`chinese` → `Chinese`；需要显示给作者的 `message`/`explanation` 仍由 system prompt 要求使用简体中文，`replacement` 仍保持论文原语言。无需因此重新充值或更换 Key；旧版被本地拒绝的尝试没有发出 HTTP 请求，也不会产生该次 API 费用。
+升级到当前 0.8.11 并运行 **Developer: Reload Window**。自 0.8.6 起，三个设置值会固定映射为短标签：`auto` → `auto`、`english` → `English`、`chinese` → `Chinese`；需要显示给作者的 `message`/`explanation` 仍由 system prompt 要求使用简体中文，`replacement` 仍保持论文原语言。无需因此重新充值或更换 Key；旧版被本地拒绝的尝试没有发出 HTTP 请求，也不会产生该次 API 费用。
 
-0.8.9 仍有意保留客户端边界：直接注入超过 64 字符、含换行或控制字符的语言标签会在联网前失败。升级后若设置页仍显示旧版或继续得到相同错误，检查是否仍启用了旧 VSIX，确认扩展详情版本后重新 Reload Window。
+0.8.11 仍有意保留客户端边界：直接注入超过 64 字符、含换行或控制字符的语言标签会在联网前失败。升级后若设置页仍显示旧版或继续得到相同错误，检查是否仍启用了旧 VSIX，确认扩展详情版本后重新 Reload Window。
 
 ### 余额、限流、网络或超时
 
@@ -286,7 +296,7 @@ TeXLeaf 不包含音频文件，也不会主动播放检查音效。自 0.8.7 �
 - 手动检查可能确实没有发现可安全映射的问题；
 - Output 若报告丢弃若干模型建议，表示这些条目的原文锚点、坐标、字段或重叠校验失败；同批其他独立有效项仍会显示；
 - 把鼠标放到 `TeXLeaf AI` 波浪线范围内才能看到对应 Hover；
-- AI 问题不进入 **Problems** 是当前 0.8.9 的预期行为；请以装饰线、专用 Hover 和活动栏“AI 写作问题”为准；
+- AI 问题不进入 **Problems** 是当前 0.8.11 的预期行为；请以装饰线、专用 Hover 和活动栏“AI 写作问题”为准；
 - 活动栏“AI 写作问题”只展示当前活动 `.tex`；可从状态栏或 **TeXLeaf: 显示 AI 写作问题列表** 打开；
 - 修改正文后，旧句与新句并集只作为局部复检上下文；问题失效只看实际编辑与累计 pending 的精确范围。与局部范围不相交的同句问题在 exact `original`、strict UTF-16 remap 和 editable prose 都成立时继续保留；在问题右端点追加词尾会使该旧问题失效。句号/空行 split/merge、同一事务多处编辑与零宽边界都会覆盖关联上下文，保存等空 change 不清结果；
 - 如果列表显示“若干个改动句子等待局部复检”，表示后续 API 请求尚未成功，其他问题没有被清空。每句成功立即合并；同批后句失败不会回滚已经成功的前句；
@@ -307,7 +317,7 @@ Hover 链接并不会绕过安全检查：它只调用 TeXLeaf 白名单中的�
 
 自 0.8.7 起，单条 Quick Fix 或确认后的“应用全部”只要写入成功，就会立即消费对应问题并更新装饰线、专用 Hover、活动栏列表和本机持久记录。比如原文 `one take` 已改成 `one takes` 后，不应继续看到仍建议 `one takes` 的旧条目；右端点追加的 `s` 也会使原 `take` 范围失效。
 
-如果正文已经是 replacement、Hover 仍显示相同 replacement，通常表示旧版把已应用问题保留在内存或精确源码缓存中，而不是 AI 又给出了一条有效新建议。先确认扩展详情显示 0.8.9，并运行 **Developer: Reload Window**。当前版本恢复缓存时会重新执行单条校验：候选若只锚定 `take`，但范围与紧邻上下文已经组成 `takes`，会作为截短范围丢弃；成功应用也会立即更新缓存。仍由旧扩展宿主残留的标记可运行 **TeXLeaf: 清除 AI 写作问题** 清理，再重新检查最小句子。若 0.8.9 在全新检查后仍可复现，请报告应用入口（Hover、灯泡、树菜单或应用全部）、应用前后的最小匿名句子和 **Output → TeXLeaf** 中不含正文的错误子码。
+如果正文已经是 replacement、Hover 仍显示相同 replacement，通常表示旧版把已应用问题保留在内存或精确源码缓存中，而不是 AI 又给出了一条有效新建议。先确认扩展详情显示 0.8.11，并运行 **Developer: Reload Window**。当前版本恢复缓存时会重新执行单条校验：候选若只锚定 `take`，但范围与紧邻上下文已经组成 `takes`，会作为截短范围丢弃；成功应用也会立即更新缓存。仍由旧扩展宿主残留的标记可运行 **TeXLeaf: 清除 AI 写作问题** 清理，再重新检查最小句子。若 0.8.11 在全新检查后仍可复现，请报告应用入口（Hover、灯泡、树菜单或应用全部）、应用前后的最小匿名句子和 **Output → TeXLeaf** 中不含正文的错误子码。
 
 ### 连续应用时反复提示“文档已变化”
 
@@ -359,7 +369,7 @@ Hover 链接并不会绕过安全检查：它只调用 TeXLeaf 白名单中的�
 
 ## 只有空框或公式模糊
 
-当前 `0.8.9` 使用 Base64 `data:` URI 给 cursor decoration，避免 Windows `MAX_PATH` 造成生成了 SVG 却加载为空框。若仍为空：
+当前 `0.8.11` 使用 Base64 `data:` URI 给 cursor decoration，避免 Windows `MAX_PATH` 造成生成了 SVG 却加载为空框。若仍为空：
 
 - 确认不是旧 VSIX；
 - 刷新预览并 Reload Window；
@@ -368,6 +378,12 @@ Hover 链接并不会绕过安全检查：它只调用 TeXLeaf 白名单中的�
 - 提供公式最小复现。
 
 模糊/锯齿受 Chromium、系统 DPI、显示器、字体缩放和 `window.zoomLevel` 影响。尝试整数 zoom、默认主题和系统推荐缩放进行对照。TeXLeaf 公式本身是 SVG path，不建议用 Custom CSS 给所有 path 加 stroke。
+
+## 持续输入时 cursor 预览每键消失
+
+先确认扩展详情显示 `0.8.11`。`cursor` / `both` 现在保留 last-known-good 卡片，在防抖和渲染期间用同一个稳定 decoration 原位换帧；短暂无效 TeX 或渲染失败有 750 ms 宽限，新输入会取消旧失败计时，Hover SVG 也只在真正请求 Hover 时写盘。旧版仍然每次文档变化就立即清空时，请升级并 Reload Window。
+
+这不是永久保留过时内容：离开公式、关闭总开关、运行 **TeXLeaf: 关闭当前 Math Preview**，或停止在无效状态超过宽限后仍会清理。若选择纯 `hover`，VS Code 原生 Hover 在编辑器输入时可能自行关闭，这是宿主生命周期；需要连续输入不闪烁时使用 `cursor` 或 `both` 中的 cursor 卡片。
 
 ## 预览遮挡、裁切或对齐
 

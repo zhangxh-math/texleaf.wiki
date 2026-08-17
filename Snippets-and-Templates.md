@@ -1,6 +1,6 @@
 # 片段与模板
 
-TeXLeaf `0.8.9` 的“片段”部分包括：
+TeXLeaf `0.8.11` 的“片段”部分包括：
 
 - 当前 VS Code Profile 内的 212 条默认 Snippet；
 - 四个可编辑的整篇 TeX 模板；
@@ -41,6 +41,16 @@ TeXLeaf `0.8.9` 的“片段”部分包括：
 | `;G` | `\Gamma` | 数学模式，自动 |
 
 `dm` 的多行正文和结尾 `\]` 会继承插入位置的缩进，无论它来自自动展开、精确 Tab 兜底还是原生 Suggest。
+
+### 原生 Suggest 与 Tabout
+
+TeXLeaf 只把与光标前输入具有**非空 trigger 前缀匹配**的普通片段加入原生 Suggest。例如输入 `+` 时可以看到 `+-`，继续输入成 `+1` 后，该候选会在刷新时移除；完全无关的片段不会以零宽候选留在列表里。需要不先输入 trigger 就浏览当前上下文可直接插入的普通片段时，使用 `Ctrl+Alt+L`（macOS 为 `Cmd+Alt+L`）。
+
+Suggest 可见时，`Tab` 会先遵守精确 TeXLeaf trigger 的既有兜底。没有精确 trigger 时，只有当前位置实际能越过右括号、`\rangle` 或数学结束分隔符才执行 Tabout；规划不到目标就交还给 VS Code 接受当前选中的原生补全。数学区域的活动 Snippet Session 若仍有下一 tabstop，会由专用路由先关闭 Suggest、再前往该占位符；普通 Suggest-aware Tabout 路径不在活动 Snippet Session、Inline Suggest、Rename 输入框或 Matrix action 中触发，因此不会改写这些上下文原来的 Tab 优先级。
+
+### 自动放大括号后的光标与 Tabout
+
+0.8.11 对没有显式 tabstop 的普通片段保留“在括号内继续输入”的意图：如果 `(sum)` 的 `sum` 展开为 `\sum` 并触发整对括号自动放大，结果是 `\left(\sum|\right)`，而不是把光标放到 `\right)` 之后。可以继续输入 `+`、上下标或被求和项；当当前位置没有精确手动片段 trigger 时，按一次 `Tab` 即可执行 Tabout。片段已声明 tabstop 时不会额外合成 `$0`，仍按原片段占位符顺序导航。注意，刚好停在 `\sum` 后直接按 `Tab` 时，既有的精确 `sum`-limits 手动片段优先展开，这是原有设计，不属于 Tabout 失败。
 
 ### 定理类环境
 

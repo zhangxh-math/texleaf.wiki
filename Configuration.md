@@ -6,7 +6,7 @@
 @ext:zhangxh-math.texleaf
 ```
 
-TeXLeaf `0.8.9` 的 52 个用户可见设置分为四组：
+TeXLeaf `0.8.11` 的 52 个用户可见设置分为四组：
 
 1. **TeXLeaf · 片段**：22 项；
 2. **TeXLeaf · 文献**：9 项；
@@ -32,7 +32,7 @@ TeXLeaf `0.8.9` 的 52 个用户可见设置分为四组：
 | `texleaf.autoDeleteMathDelimiters` | `true` | 空数学定界符内 Backspace 删除整对 |
 | `texleaf.colorizeBrackets` | `true` | 数学区域按嵌套深度着色括号 |
 | `texleaf.highlightActiveBracketPair` | `true` | 高亮光标附近或包围光标的括号对 |
-| `texleaf.enableCompletions` | `true` | 把可用 Snippet 提供给原生 Suggest |
+| `texleaf.enableCompletions` | `true` | 把具有非空 trigger 前缀匹配的 Snippet 提供给原生 Suggest；用 `Ctrl+Alt+L` 浏览当前上下文可直接插入的普通片段 |
 | `texleaf.languageIds` | `['latex','tex','bibtex']` | 允许的 language ID；仍只作用于已保存 `.tex`/`.bib` |
 | `texleaf.snippetFiles` | `[]` | 显式项目附加 JSON/JSONC 相对路径 |
 | `texleaf.excludedEnvironments` | `['verbatim','lstlisting','minted']` | 禁止自动片段和自动分数的环境 |
@@ -41,6 +41,8 @@ TeXLeaf `0.8.9` 的 52 个用户可见设置分为四组：
 | `texleaf.autoEnlargeTriggers` | `['\\frac','\\sum','\\prod','\\int','\\lim']` | 触发括号放大的命令 |
 | `texleaf.maxRegexScanLength` | `512` | 正则规则向光标前扫描长度，范围 `64–8192` |
 | `texleaf.wordDelimiters` | `"., +-\\n\\t:;!?\\/{}[]()=~$"` | `w` 选项认可的词边界；`\n`/`\t` 会解码 |
+
+`texleaf.autoEnlargeBrackets` 开启时，如果一个无显式 tabstop 的普通片段使整个括号范围改写为 `\left...\right`，0.8.11 会把光标恢复到生成的 `\right` 前。例如 `(sum)` 得到 `\left(\sum|\right)`；继续输入 `+`、上下标等内容，使当前位置没有精确手动片段 trigger 后，按一次 `Tab` 执行 Tabout。刚停在 `\sum` 后直接按 `Tab` 时，既有 `sum`-limits 手动片段优先展开；已经声明 tabstop 的片段不添加合成占位符，仍使用原顺序。
 
 `matrixEnvironments` 的完整默认值：
 
@@ -179,6 +181,8 @@ Windows 微软拼音在中文模式下会优先使用 `Ctrl+.` 切换中英文�
 
 定位、主题、性能和 API 限制见 [[Math Preview|Math-Preview]]。
 
+`cursor` 与 `both` 采用 last-known-good / stale-while-revalidate：防抖和后台渲染期间保留上一张有效预览，通过单一稳定 decoration 原位更新；临时失败有 750 ms 宽限，Hover SVG 仅在真正请求 Hover 时写盘。离开公式、禁用、Dismiss 或停在无效状态超过宽限仍清理旧卡片。`hover` 继续遵循 VS Code 原生 Hover 生命周期，输入时可能由编辑器关闭。
+
 ## 语言默认值与第三方补全
 
 TeXLeaf 为 LaTeX/TeX 贡献以下**默认值**：
@@ -258,7 +262,7 @@ TeXLeaf 不能选择性删除另一扩展的候选；不要设置 `editor.sugges
 | 功能 | Windows / Linux | macOS | 说明 |
 | --- | --- | --- | --- |
 | 搜索并插入片段 | `Ctrl+Alt+L` | `Cmd+Alt+L` | 编辑器聚焦且 TeXLeaf 开启 |
-| 精确展开 / Tabout / Matrix 列 | `Tab` | `Tab` | 按 context 决定；精确 TeXLeaf trigger 可在 Suggest 打开时优先 |
+| 精确展开 / Tabout / Matrix 列 | `Tab` | `Tab` | 按 context 决定；Suggest 中精确 trigger 优先，有真实 Tabout 目标才跳出，否则接受原生补全 |
 | Matrix/Align 换行 | `Enter` | `Enter` | 只在 TeXLeaf 提供对应 action 时 |
 | 跳出 Matrix/Align | `Shift+Enter` | `Shift+Enter` | 当前 matrix action 可用时 |
 | 手动空格展开 | `Space` | `Space` | `manualTrigger=space` 时 |
