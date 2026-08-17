@@ -1,6 +1,6 @@
 # Math Preview
 
-TeXLeaf `0.8.11` 内置活动公式预览。它的产品方向受到 [Ultra Math Preview](https://github.com/yfzhao20/vscode-ultra-math-preview) 与 [hscopes-booster](https://github.com/yfzhao20/hscopes-booster) 启发；当前版本使用随 VSIX 提供的 MathJax `4.1.3` 和 New Computer Modern SVG 字体渲染活动公式。更完整的来源说明见 [[致谢与联合开发|Acknowledgements-and-Development]]。
+TeXLeaf `1.0.0` 内置活动公式预览。它的产品方向受到 [Ultra Math Preview](https://github.com/yfzhao20/vscode-ultra-math-preview) 与 [hscopes-booster](https://github.com/yfzhao20/hscopes-booster) 启发；当前版本使用随 VSIX 提供的 MathJax `4.1.3` 和 New Computer Modern SVG 字体渲染活动公式。更完整的来源说明见 [[致谢与联合开发|Acknowledgements-and-Development]]。
 
 预览只读当前活动公式，不修改 TeX 文档、字符偏移、选择区或撤销历史。
 
@@ -52,13 +52,13 @@ Hover 模式不显示光标标记。
 
 ## 行内公式定位
 
-行内公式的 `auto` 模式始终优先保持稳定的“活动源码行下方”阅读方向：
+行内公式的 `autoBelow` 模式优先使用“活动源码行下方”，`autoAbove` 则优先使用“活动源码行上方”：
 
 - 光标在公式起始行：卡片左边缘与 `$` 或 `\(` opening delimiter 对齐；
-- 光标在同一多行公式的后续行：卡片移动到该活动行下方，左边缘与该行第一个非空白字符对齐；
+- 光标在同一多行公式的后续行：卡片移动到该活动行的所选方向，左边缘与该行第一个非空白字符对齐；
 - 不与光标的横坐标对齐；
 - 不强制跑到编辑器第 0 列；
-- `above` / `below` 显式设置仍决定垂直方向。
+- 首选侧空间不足时，两种自动模式会按下节规则尝试另一侧；`above` / `below` 则固定垂直方向。
 
 卡片绝对定位，不参与 Monaco 的同行文字宽度计算，因此不会像旧版行内附件那样把后续输入推挤、折行或叠成一团。
 
@@ -74,16 +74,23 @@ Hover 模式不显示光标标记。
 
 VS Code 稳定 API 不公开编辑器内容视口的可靠像素右边界。TeXLeaf 因此不做会偶尔跳到第 0 列的伪“右侧空间自动拟合”；超宽卡片保持正确 opening 对齐，右端可能被编辑器裁切。
 
-## `auto` 的上下方选择
+## `autoBelow` 与 `autoAbove` 的上下方选择
 
-对于块级公式：
+默认 `autoBelow` 是“自动（优先下方）”：
 
-1. 下方可容纳时，默认显示在下方；
-2. 下方不足时切到上方；
-3. 上下都不足时仍选择上方；
-4. 对超高、多行公式调整锚点，让卡片顶部可以被视口裁切，同时尽量保留预览底部和公式源码最后三行，便于继续写公式尾部。
+1. 下方能完整容纳预览时显示在下方；
+2. 下方不足时改到上方。
 
-显式 `above` / `below` 严格服从用户选择，不自动改方向，也不会为显示预览而滚动文档。
+新增的 `autoAbove` 是“自动（优先上方）”：
+
+1. 上方能完整容纳预览时显示在上方；
+2. 上方不足时改到下方。
+
+如果上下都不能完整容纳预览，两种自动模式都强制选择上方。对于超高、多行公式，它们共用同一套 overflow-tail 锚点：允许卡片顶部被视口裁切，同时尽量保留预览底部和公式源码最后三行，便于继续写公式尾部。
+
+显式 `above` / `below` 严格服从用户选择，不自动改方向，也不会为显示预览而滚动文档。位置选择只依据公式边界、可见空间和设置，不根据原生 Suggest 候选数量猜测小组件方向。
+
+旧设置值 `auto` 仍作为 `autoBelow` 的运行时兼容别名生效，避免已有用户配置突然改变方向；它不再出现在设置 UI 的可选值中，新配置应使用对称名称 `autoBelow`。
 
 ## 卡片外观
 
@@ -179,6 +186,7 @@ cursor 预览使用 Monaco decoration 的固定 `::before` 兼容层，因为 VS
 
 - 卡片不能给正文真正预留垂直空间；上下紧邻正文时可能暂时遮住相邻行；
 - 无法可靠读取横向视口像素，所以超宽卡片允许右端裁切；
+- 无法读取 Suggest 等原生弹出小组件的公开几何，预览不会跟随其开关或尺寸自动换边；
 - decoration 没有可靠点击回调；
 - 不能在保持 TextEditor 光标、选择、折叠、撤销和诊断语义的同时，把源码范围替换成可点击 MathJax 部件。
 
@@ -196,13 +204,14 @@ cursor 预览使用 Monaco decoration 的固定 `::before` 兼容层，因为 VS
 
 | 症状 | 处理 |
 | --- | --- |
-| 只有圆角空框 | 运行刷新命令；确认当前是 0.8.11；查看 Output 中 MathJax/资产错误 |
+| 只有圆角空框 | 运行刷新命令；确认当前是 1.0.0；查看 Output 中 MathJax/资产错误 |
 | 深色公式模糊 | 检查 VS Code zoom/系统缩放；切换默认主题比较；不要用全局 CSS 给 SVG 加 stroke |
 | 卡片遮住相邻行 | 增加公式附近空白行，改用 `hover`，或显式 `above`/`below` |
+| Suggest 挡住卡片 | Suggest 通常出现在光标下方，可改用 `autoAbove` 优先把预览放在上方；需要完全固定时使用 `above`。VS Code 不公开小组件几何，预览不会根据它自动换边 |
 | 行间公式右端被裁切 | 这是保持 opening 对齐的已知边界；可降低 `scale` 或临时横向滚动 |
 | 预览没对齐 | 检查 opening delimiter、Tab Size；提供最小复现和截图 |
 | 自定义宏不生效 | 键不要带 `\`；检查长度/数量；运行刷新命令；简化定义 |
-| 持续输入时 cursor 卡片每键消失 | 确认已升级到 0.8.11；cursor/both 会保留 last-known-good 并原位换帧，短暂失败宽限 750 ms |
+| 持续输入时 cursor 卡片每键消失 | 确认已升级到 1.0.0；cursor/both 会保留 last-known-good 并原位换帧，短暂失败宽限 750 ms |
 | 停在非法公式后旧卡片仍短暂显示 | 这是 750 ms 宽限；继续完成公式，或等待清理。离开公式、禁用和 Dismiss 会立即清理 |
 | 原生 Hover 输入时关闭 | VS Code 控制 Hover 生命周期；需要连续输入稳定显示时使用 `cursor` 或 `both` |
 | 大文档更新慢 | 大文档自动至少 300 ms；可进一步提高 debounce、降低 maxSourceLength |

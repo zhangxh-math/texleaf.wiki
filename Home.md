@@ -7,7 +7,7 @@ TeXLeaf 是面向 VS Code 桌面版的 LaTeX 写作扩展，把四个彼此配�
 3. **文献**：项目 bibliography 与 Zotero/Better BibTeX 联动的 VS Code 原生引用补全；
 4. **预览**：离线 MathJax 4 SVG 活动公式预览。
 
-本 Wiki 对应 TeXLeaf `0.8.11`。扩展支持 Windows、macOS 和 Linux 上的 VS Code `1.98+`。AI 写作需要用户自行提供所选服务商的 API Key；默认 Provider 是 DeepSeek，默认请求 `https://api.deepseek.com/chat/completions`，也可配置兼容 Chat Completions + JSON Output 的 Base URL。OpenAI Provider 默认使用 `gpt-5.6-luna` 和 `https://api.openai.com/v1/responses`，也可配置兼容 Responses + Structured Outputs 的 Base URL。Math Preview 的产品方向受到 Ultra Math Preview 与 hscopes-booster 启发，TeXLeaf 当前把活动公式渲染资源随 VSIX 一起提供；扩展不接管 LaTeX 编译流程。完整来源和联合开发说明见 [[致谢与联合开发|Acknowledgements-and-Development]]。
+本 Wiki 对应 TeXLeaf `1.0.0`。扩展支持 Windows、macOS 和 Linux 上的 VS Code `1.98+`。AI 写作需要用户自行提供所选服务商的 API Key；默认 Provider 是 DeepSeek，默认请求 `https://api.deepseek.com/chat/completions`，也可配置兼容 Chat Completions + JSON Output 的 Base URL。OpenAI Provider 默认使用 `gpt-5.6-luna` 和 `https://api.openai.com/v1/responses`，也可配置兼容 Responses + Structured Outputs 的 Base URL。Math Preview 的产品方向受到 Ultra Math Preview 与 hscopes-booster 启发，TeXLeaf 当前把活动公式渲染资源随 VSIX 一起提供；扩展不接管 LaTeX 编译流程。完整来源和联合开发说明见 [[致谢与联合开发|Acknowledgements-and-Development]]。
 
 ## 安装
 
@@ -33,12 +33,20 @@ TeXLeaf 是面向 VS Code 桌面版的 LaTeX 写作扩展，把四个彼此配�
 | `\dfn` | 自动创建 `definition` 环境 |
 | `;a`（数学区域） | `\alpha` |
 | `//`（数学区域） | 带 tabstop 的 `\frac{...}{...}` |
+| `article-cn`（空白 `.tex`） | 中文 article 模板 |
+| `article-en`（空白 `.tex`） | 英文 article 模板 |
 
 按 `Ctrl+Shift+P` / `Cmd+Shift+P` 运行 **TeXLeaf: 管理 Snippet 与模板**，可以搜索、添加、复制、修改、删除和批量替换 Snippet 或模板。完整说明见 [[片段与模板|Snippets-and-Templates]]；自定义规则语法见 [[Snippet 格式|Snippet-Format]]。
 
-0.8.10 起，原生 Suggest 只显示与光标前输入具有非空 trigger 前缀匹配的 TeXLeaf 片段；继续输入后已经不再匹配的条目会被移除。要不依赖当前输入浏览当前上下文可直接插入的普通片段，请按 `Ctrl+Alt+L`（macOS 为 `Cmd+Alt+L`）。默认开启 Tabout 时，Suggest 已打开且当前位置确实有可越过的右括号、`\rangle` 或数学结束分隔符，`Tab` 才会优先跳出；没有真实 Tabout 目标时仍接受 VS Code 当前选中的补全。数学区域的活动 Snippet Session 若仍有下一 tabstop，会先关闭 Suggest、再前往该占位符；Suggest/Tabout 路径不会抢占精确 TeXLeaf trigger、Inline Suggest、Rename 输入框或 Matrix action 的既有优先级。
+0.8.10 起，原生 Suggest 只显示与光标前输入具有非空 trigger 前缀匹配的 TeXLeaf 片段；继续输入后已经不再匹配的条目会被移除。要不依赖当前输入浏览当前上下文可直接插入的普通片段，请按 `Ctrl+Alt+L`（macOS 为 `Cmd+Alt+L`）。默认开启 Tabout 时，Suggest 已打开且当前位置确实有可越过的右括号、`\rangle` 或数学结束分隔符，`Tab` 才会优先跳出；没有真实 Tabout 目标时仍接受 VS Code 当前选中的补全。数学区域的活动 Snippet Session 若仍有下一 tabstop，会先关闭 Suggest、再前往该占位符；Suggest/Tabout 路径不会抢占精确 TeXLeaf trigger、Inline Suggest 或 Rename 输入框。Matrix/Align 在 1.0.0 中改为局部 Tabout 优先、没有目标才插列。
 
 0.8.11 修复了无显式 tabstop 的普通片段在自动放大括号后的光标位置：例如 `(sum)` 展开成 `\left(\sum|\right)`，可以在右定界符内继续输入；输入 `+`、上下标等内容、使当前位置没有精确手动片段 trigger 后，按一次 `Tab` 可跳出。刚停在 `\sum` 后直接按 `Tab` 时，既有 `sum`-limits 手动片段仍优先展开；原本带 tabstop 的片段仍按自身顺序导航。
+
+1.0.0 的 TeXLeaf 候选筛选保留当前全部适用片段中的**全局最长非零前缀组**，并额外保留所有已完整输入的 literal trigger，避免 regex shadow 或重复 ID 使完整字面量候选消失。只有 runtime 唯一选中的 exact literal 获得 Keyword 类型、preselect 与 exact sort 优先级；其他完整 literal 仍按普通 Snippet 候选排序。输入 `ss` 时保留匹配两个字符的 `SS2`、`SSE`、`SSP`、`SSS`，不会混入只匹配末尾单个 `s` 的 `sum`、`sim`、`sub`、`sup`；第三方 Provider 的候选仍由 VS Code 合并，TeXLeaf 不能删除。
+
+1.0.0 还把 `align` / matrix 的括号推断和 Tabout 限制在当前数学列表：自动放大不会跨未转义的 `&`、`\\`、`\cr`、`\crcr` 或 `\tabularnewline` 配对括号；当前单元格确有右侧闭合符时，`Tab` 先跳出，只有没有局部目标时才插入下一列的 ` & `。因此在 `\frac{1}{n^{2}|}` 中第一次 `Tab` 越过分母右花括号，下一次没有局部闭合符时才插列；Tabout 不会跳到下一单元格或下一行。
+
+1.0.0 只考虑一次旧 article factory trigger 迁移：当前仍为 `tmpa-cn` / `tmpa-en` 时分别尝试改为 `article-cn` / `article-en`，当前已经是其他值时不改。迁移 marker 会先写入；目标冲突、前缀冲突或提交失败时保留旧值并写入 **Output → TeXLeaf**，以后不重试，用户日后主动改回旧 trigger 也不会再次迁移。Beamer 默认 trigger 仍为 `beamer-cn` / `beamer-en`。
 
 ### AI 写作
 
@@ -62,7 +70,7 @@ AI 写作安装后默认关闭，不会自动发送论文。首次使用时：
 3. 在 Zotero 设置中允许本机其他应用通信。
 4. 在已保存的 `.tex` 文件中输入 `\cite{}`，把光标放在大括号内。
 
-TeXLeaf 的原生 Suggest 条目左侧只显示**标题和来源**；选中后右侧按字段显示标题、作者、期刊/出版物、年份、**Citation key**、来源和收录/导入状态，不再在顶部重复一行“作者 · 期刊 · 年份”。可以用标题、作者、年份或 citation key 的任意部分筛选；同一个 `\cite{...}` 内可用逗号连续添加多篇文献。
+TeXLeaf 的原生 Suggest 条目左侧只显示**标题和来源**；选中后右侧按字段显示标题、作者、期刊/出版物、年份、**Citation key**、来源和收录/导入状态，不再在顶部重复一行“作者 · 期刊 · 年份”。搜索字段严格是 citation key、标题、作者、年份、DOI 和 ISBN；不搜索期刊/出版物、摘要、标签或笔记，也不做拼写纠错。多词查询规范化、去重后按 AND 组合，可以跨字段命中。结果依次偏好精确原始 key、紧凑 key/前缀、精确 DOI/ISBN、全词/词首和普通子串；相关度相同时才偏好 bibliography 来源。TeXLeaf 先对 bibliography 与 Zotero 全库快照做本地匹配和排序，再把最多 100 条交给 Suggest；继续输入会重算全库，因此先前未进入前 100 条的文献仍可出现。每键过滤不请求 Zotero。同一个 `\cite{...}` 内可用逗号连续添加多篇文献。
 
 连接、去重、BibTeX/BibLaTeX 和远程环境边界见 [[文献与 Zotero|References-and-Zotero]]。
 
@@ -70,12 +78,14 @@ TeXLeaf 的原生 Suggest 条目左侧只显示**标题和来源**；选中后�
 
 把光标移入 `$...$`、`\(...\)`、`\[...\]`、`$$...$$` 或常见数学环境。默认 `cursor` 模式会显示当前公式的圆角、不透明 SVG 预览：
 
-- 行内公式位于活动源码行下方，并随光标所在行移动；
+- 行内公式随光标所在行移动，默认的 `autoBelow` 优先位于下方；
 - 行间公式与 opening delimiter 对齐；
 - 深浅主题使用不同的高对比公式色和光标色；
 - 渲染在扩展自带的后台 Worker 中离线完成。
 
 `cursor` / `both` 在连续输入时保留 last-known-good 预览，并用单一稳定 decoration 原位换帧；临时渲染失败有 750 ms 宽限，Hover SVG 按需写盘，因此 cursor 卡片不会再每键消失。离开公式、禁用、Dismiss 或停在无效状态超过宽限仍会清理。原生 `hover` 在输入时仍可能由 VS Code 自行关闭。
+
+1.0.0 提供对称命名的 `placement=autoBelow`（自动、优先下方，默认）和 `placement=autoAbove`（自动、优先上方）。两种自动模式都会在首选侧空间不足时尝试另一侧，上下都不足时都强制使用上方并共用超高公式的末尾保留策略。需要固定方向时可显式选择 `above` 或 `below`。旧值 `auto` 仍按 `autoBelow` 运行，但不再显示在设置选项中。
 
 TeXLeaf 专注于 VS Code 源码编辑器中的活动公式轻量预览，不提供整篇所见即所得替换或内置 PDF 面板。原因和定位边界见 [[Math Preview|Math-Preview]]。
 
@@ -105,7 +115,7 @@ TeXLeaf 专注于 VS Code 源码编辑器中的活动公式轻量预览，不提
 - Zotero 请求固定连接 `127.0.0.1`，不会连接任意远程主机，也不会访问 Zotero 云端账户。
 - 未信任工作区不会访问 Zotero 端口、创建 bibliography 或加载项目附加 Snippet 文件。
 - VS Code 会合并所有 Completion Provider。TeXLeaf 能控制自己的候选，但不能删除 LaTeX Workshop 等第三方扩展提供的 citation 候选；详见 [[文献与 Zotero|References-and-Zotero#与-latex-workshop-及其他补全共存]]。
-- Math Preview 是不改变文档内容的 decoration 浮层，不能给正文真正预留空间；超宽公式右端可能被编辑器裁切。
+- Math Preview 是不改变文档内容的 decoration 浮层，不能给正文真正预留空间；`autoBelow` / `autoAbove` 只能依据公式边界和可见行选择方向，超宽公式或紧邻正文仍可能造成裁切或遮挡。
 - Settings Sync 由用户自行开启；它同步有效的 Profile 内部库，不等同于实时协作编辑，也不会自动在另一台机器安装手工分发的 VSIX。
 
 ## 文档导航

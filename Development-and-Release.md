@@ -1,6 +1,6 @@
 # 开发与发布
 
-本页说明 TeXLeaf `0.8.11` 的源码结构、验证门禁、跨平台验收和 Marketplace/GitHub Release 流程。贡献代码前请同时阅读 [[片段与模板|Snippets-and-Templates]]、[[AI 写作助手|AI-Writing]]、[[文献与 Zotero|References-and-Zotero]]、[[Math Preview|Math-Preview]] 和 [[致谢与联合开发|Acknowledgements-and-Development]]，避免破坏已经明确的产品边界。
+本页说明 TeXLeaf `1.0.0` 的源码结构、验证门禁、跨平台验收和 Marketplace/GitHub Release 流程。贡献代码前请同时阅读 [[片段与模板|Snippets-and-Templates]]、[[AI 写作助手|AI-Writing]]、[[文献与 Zotero|References-and-Zotero]]、[[Math Preview|Math-Preview]] 和 [[致谢与联合开发|Acknowledgements-and-Development]]，避免破坏已经明确的产品边界。
 
 ## 环境要求
 
@@ -69,13 +69,13 @@ pnpm run package
 
 ### 文献
 
-- `src/core/citation.ts`：citation 上下文、逗号分段、BibTeX 解析和范围；
-- `src/referenceMatcher.ts`：标题/作者/年份/key 搜索和文献身份；
+- `src/core/citation.ts`：citation 上下文、逗号分段、BibTeX 解析和范围，以及 citation key/标题/作者/年份/DOI/ISBN 的规范化多词 AND 搜索、相关度分级与稳定排序；
+- `src/referenceMatcher.ts`：bibliography/Zotero 文献身份、DOI/ISBN 规范化、跨 key 复用和同 key 元数据冲突；
 - `src/citationRepository.ts`：安全解析 bibliography URI 和 VS Code 文档模型；
 - `src/zoteroClient.ts`：固定回环 Better BibTeX JSON-RPC 与 Zotero Local API；
-- `src/citationController.ts`：原生 Suggest、后台缓存、接受和原子导入。
+- `src/citationController.ts`：bibliography 与 Zotero 全库本地快照、最多 100 条的末端截断、原生 Suggest、缓存、接受和原子导入。
 
-TeXLeaf citation item 左侧是标题+来源，`detail` 保持空，右侧 Markdown 分字段显示作者、出版物、年份、Citation key、来源和操作状态。改变 UI 时必须同时覆盖：左侧无 key、右侧保留 key、顶部无重复 metadata summary、key 仍可搜索并作为 insertText。
+TeXLeaf citation item 左侧是标题+来源，`detail` 保持空，右侧 Markdown 分字段显示作者、出版物、年份、Citation key、来源和操作状态。改变 UI 时必须同时覆盖：左侧无 key、右侧保留 key、顶部无重复 metadata summary、key 仍作为 insertText。搜索契约还必须保持：只搜索 key/标题/作者/年份/DOI/ISBN；多词去重后按 AND 跨字段命中；不搜索 container/摘要/标签/笔记且不做拼写纠错；相关度依次区分精确原始 key、紧凑 key/前缀、精确 DOI/ISBN、全词/词首和子串，相关度相同时才偏好 bibliography；全库本地排序后才截取最多 100 条。
 
 ### AI 写作
 
@@ -125,12 +125,12 @@ Worker 与 extension 分别 bundle；VSIX 中不包含 `src/`、`test/` 或 node
 - trigger 匹配、priority、正则、v1/v2 占位符；
 - 默认 212 条 Snippet 与四个模板；
 - 管理器生成 HTML、CSP、ready 握手、表单和批量替换；
-- citation 分段、BibTeX 解析、查询、去重；
+- citation 分段、BibTeX 解析、key/标题/作者/年份/DOI/ISBN 查询、多词去重 AND 跨字段命中、相关度/来源平局排序、全库后截断和去重；
 - Zotero JSON-RPC/Local API、library、导出与错误映射；
 - AI 正文 allowlist/fail-closed 遮罩、公式等长语义占位、UTF-16/code point/UTF-8/CRLF offset 精确重定位、逐条响应校验、DeepSeek/OpenAI 请求契约、`auto`/`English`/`Chinese` 有界语言标签、简体中文说明/原语言 replacement、Base URL/Secret 身份隔离、脱敏安全子码，以及自动检查去重/取消、句子上下文+问题级增量保留、部分成功提交、无原生 Diagnostic UI、exact-source-only 本机问题恢复与活动栏 pending 问题树模型；
 - Math Preview 扫描、宏、光标、SVG、主题和布局。
 
-测试数量会随版本增加，不应在 Wiki 固定为永久不变的数字；0.8.11 发布候选应以当次 `pnpm test` 的全绿结果为准。
+测试数量会随版本增加，不应在 Wiki 固定为永久不变的数字；1.0.0 发布候选应以当次 `pnpm test` 的全绿结果为准。
 
 ### Bundle smoke
 
@@ -143,11 +143,12 @@ Worker 与 extension 分别 bundle；VSIX 中不包含 `src/`、`test/` 或 node
 - 激活与命令/设置清单；
 - 片段、模板、键位、迁移、备份、Sync；
 - 管理器相关入口；
-- 原生 citation label/detail/documentation/range/filter；
-- 普通片段 Suggest 的非空 trigger 前缀过滤，以及 Suggest 可见时“真实 Tabout 目标优先、否则接受所选补全”的 Tab 分流；
+- 原生 citation label/detail/documentation/range/filter、完整本地候选池排序、100 条上限和逐键不请求 Zotero；
+- 普通片段 Suggest 的全局最长非零 trigger 前缀组过滤、所有已完整输入的 literal trigger 额外保留、仅 runtime 唯一 exact literal 获得 Keyword/preselect/exact sort，以及 Suggest 可见时“真实 Tabout 目标优先、否则接受所选补全”的 Tab 分流；Matrix/Align 还必须验证本地 Tabout 优先于插列，且自动放大与 Tabout 都不跨 `&` / TeX 行结束命令；
 - AI 命令（含显示问题列表/应用全部）与 14 项 application 级设置清单、900 毫秒默认检查防抖、默认关闭、受信任 `.tex` 作用域、双 Provider 和无对应 Key/consent 时不联网；工作区设置不能开启、重定向、换模型或改变费用相关参数；
 - Math Preview Hover、安全 SVG 和主题；
 - Math Preview cursor/both 的 last-known-good、稳定 decoration 原位换帧、750 ms 失败宽限、按需 Hover 资产和终止状态清理；
+- Math Preview `autoBelow` 下方优先、`autoAbove` 上方优先、首选侧不足时的换边、上下都不足时共用上方末尾保留策略、显式 above/below 固定方向，以及旧 `auto` 到 `autoBelow` 的运行时兼容映射；
 - `.tex`/`.bib`/Untitled/多根作用域。
 
 临时目录删除前会验证它确实是由本次 `mkdtemp` 创建的目标，避免递归删除错误路径。
@@ -166,10 +167,11 @@ Worker 与 extension 分别 bundle；VSIX 中不包含 `src/`、`test/` 或 node
 Windows 开发机可运行：
 
 ```powershell
-node .\test\run-math-preview-visual-host.cjs --scenario multiline-inline --placement auto --theme dark
-node .\test\run-math-preview-visual-host.cjs --scenario nested-display --placement auto --theme light --debug-port 9339
+node .\test\run-math-preview-visual-host.cjs --scenario multiline-inline --placement autoBelow --theme dark
+node .\test\run-math-preview-visual-host.cjs --scenario multiline-inline --placement autoAbove --theme light
+node .\test\run-math-preview-visual-host.cjs --scenario nested-display --placement autoBelow --theme light --debug-port 9339
 node .\test\math-preview-cdp-check.cjs --port 9339 --scenario nested-display
-node .\test\run-math-preview-visual-host.cjs --scenario typing-stability --placement auto --theme dark --debug-port 9341
+node .\test\run-math-preview-visual-host.cjs --scenario typing-stability --placement autoBelow --theme dark --debug-port 9341
 node .\test\math-preview-cdp-check.cjs --port 9341 --scenario typing-stability
 ```
 
@@ -195,11 +197,13 @@ Linux 也应至少在一个常见发行版/桌面会话做安装、片段、引�
 ## 片段与 Tab 手工验收
 
 1. 在数学区域输入 `+`，确认可看到 `+-`；继续输入成 `+1`，刷新后的 Suggest 不得继续保留该 TeXLeaf 条目。
-2. 在 `\(...^{+}\)` 中把光标放在 `+` 与指数右花括号之间，确认 `+-` 已在 Suggest 中选中后按 `Tab`；应越过真实右括号，不得接受该候选。
-3. 在 `$+x$` 中把光标放在 `+` 与 `x` 之间；`+-` 已选中时按 `Tab` 应接受该原生补全，因为右侧普通公式内容使当前位置没有真实 Tabout 目标，不得吞键或插入缩进。
-4. 数学区域的活动 Snippet Session 中显示竞争 Suggest，确认 Tab 先关闭 Suggest、再前往下一 tabstop；完整 TeXLeaf trigger、Inline Suggest、Rename 输入框与配置的 Matrix/Align action 分别验收，确认 Suggest/Tabout 绑定不抢占既有优先级。
-5. 按 `Ctrl+Alt+L`（macOS 为 `Cmd+Alt+L`），确认没有输入 trigger 前缀时仍可浏览和插入当前上下文可直接插入的普通片段。
-6. 在 `$()$` 的圆括号内输入 `sum`，确认得到 `$\left(\sum|\right)$`；再输入 `+` 使当前位置没有精确手动片段 trigger，按一次 `Tab` 应跳到 `\right)` 后。刚停在 `\sum` 后直接按 `Tab` 时，既有 `sum`-limits 手动片段优先展开属于预期；本身带 tabstop 的片段不得被合成占位符打乱顺序。
+2. 输入 `ss`，确认保留匹配两个字符的 `SS2`、`SSE`、`SSP`、`SSS`，不混入只匹配末尾单个 `s` 的 `sum`、`sim`、`sub`、`sup`；退回单个 `s` 和输入完整 trigger 时仍正常。另覆盖 regex shadow、重复 ID 和“完整 literal 不属于更长 partial group”：所有已完整输入的 literal trigger 都必须额外保留，但只有 runtime 唯一选中的 exact literal 获得 Keyword 类型、preselect 与 exact sort，其余保持普通 Snippet 排序。
+3. 在 `\(...^{+}\)` 中把光标放在 `+` 与指数右花括号之间，确认 `+-` 已在 Suggest 中选中后按 `Tab`；应越过真实右括号，不得接受该候选。
+4. 在 `$+x$` 中把光标放在 `+` 与 `x` 之间；`+-` 已选中时按 `Tab` 应接受该原生补全，因为右侧普通公式内容使当前位置没有真实 Tabout 目标，不得吞键或插入缩进。
+5. 数学区域的活动 Snippet Session 中显示竞争 Suggest，确认 Tab 先关闭 Suggest、再前往下一 tabstop；完整 TeXLeaf trigger、Inline Suggest 与 Rename 输入框分别保持既有优先级。Matrix/Align 中当前单元格有真实闭合符时先 Tabout，没有目标且 Suggest 可见时接受候选，没有 Suggest 时才插列。
+6. 按 `Ctrl+Alt+L`（macOS 为 `Cmd+Alt+L`），确认没有输入 trigger 前缀时仍可浏览和插入当前上下文可直接插入的普通片段。
+7. 在 `$()$` 的圆括号内输入 `sum`，确认得到 `$\left(\sum|\right)$`；再输入 `+` 使当前位置没有精确手动片段 trigger，按一次 `Tab` 应跳到 `\right)` 后。刚停在 `\sum` 后直接按 `Tab` 时，既有 `sum`-limits 手动片段优先展开属于预期；本身带 tabstop 的片段不得被合成占位符打乱顺序。
+8. 在 `align*` 中把普通 `(` 与 `)` 分放到未转义 `&`、`\\`、`\cr`、`\crcr`、`\tabularnewline` 两侧，再于其中输入 `sum`：不得生成跨单元格/跨行 `\left...\right`，光标应停在局部 `\sum` 后。另在 `\frac{1}{n^{2}|}` 中按 Tab：第一下越过分母 `}` 且不插 ` & `，下一下无局部闭合符时才插列；转义 `\&` 与注释中的边界同形文本不得误阻断。
 
 ## 管理器手工验收
 
@@ -208,6 +212,7 @@ Linux 也应至少在一个常见发行版/桌面会话做安装、片段、引�
 - 修改 trigger/replacement/options/category/description/priority/flags/syntaxVersion/enabled；
 - 表单同行输入框顶部对齐，说明文字位于字段下方；
 - 模板名称/trigger/说明/正文可编辑；
+- 干净 Profile 的四个默认 trigger 是 `article-cn`、`article-en`、`beamer-cn`、`beamer-en`；用升级夹具验证 article factory trigger 的一次性迁移只考虑当前仍为 `tmpa-cn` / `tmpa-en` 的值。迁移 marker 必须先写入；当前为其他值不改，目标占用/前缀冲突/提交失败保留旧值并记录 Output，后续激活或用户日后主动改回旧 trigger 都不得再次迁移；
 - 查找替换字段范围、大小写、regex、预览、应用、撤销；
 - `Ctrl+S`/`Cmd+S` 后新 trigger 立即生效；
 - 另一个窗口修改后，旧草稿保存必须报 revision 冲突；
@@ -216,26 +221,27 @@ Linux 也应至少在一个常见发行版/桌面会话做安装、片段、引�
 
 ## Citation 手工验收
 
-准备：
-
-- 两条 bibliography 现有文献；
-- 两条 Zotero 未导入文献；
-- 标题、作者、年份和 key 可区分。
+准备 bibliography 与 Zotero 混合夹具，至少包含：100 条以上候选、带标点和去标点后相近的 key、可区分的标题/作者/年份、DOI/ISBN、只在 container/摘要/标签/笔记中含查询词的反例，以及同 DOI、异 DOI、共享 ISBN 的不同章节和重复 Zotero citation key 组。
 
 检查：
 
 1. `\cite{}` 自动打开原生 Suggest；
-2. bibliography 条目排序在 Zotero 条目前；
-3. 左侧 TeXLeaf 行只有标题和来源，无 key、无 metadata detail；
-4. 右侧标题下没有重复“作者 · 期刊 · 年份”summary；
-5. 右侧分字段含作者、期刊/出版物、年份、Citation key、来源和状态；
-6. 标题、作者、年份和 key 查询都能筛选；
-7. 输入查询、退格清空、再次输入仍自动重开；
-8. `\cite{keepA, query, keepB}` 只替换 query；
-9. BibTeX/BibLaTeX、自定义路径、群组库、dirty `.bib`、Undo；
-10. Zotero 关闭、端口错误、库错误、超时和 Local API fallback；
-11. 未信任工作区不访问端口、不写入文件；
-12. 安装 LaTeX Workshop 时确认第三方候选无法由 TeXLeaf 选择性删除，并验证文档中推荐的 label 配置行为。
+2. 左侧 TeXLeaf 行只有标题和来源，无 key、无 metadata detail；
+3. 右侧标题下没有重复“作者 · 期刊 · 年份”summary，并分字段显示作者、期刊/出版物、年份、Citation key、来源和状态；
+4. citation key、标题、作者、年份、DOI 和 ISBN 都能筛选；container/摘要/标签/笔记中的独占词不能筛出条目，错拼词不触发近似纠错；
+5. 多词查询规范化并去重后按 AND 组合，不同词可跨字段命中；任一词缺失时不命中；
+6. 分别验证精确原始 key（含标点）、紧凑 key 的精确/前缀、精确 DOI/ISBN、全词/词首和普通子串的相关度顺序；原始 key 标点精确匹配与紧凑 key 匹配等级不同；
+7. 相关度优先于来源，只有同等相关度才让 bibliography 排在 Zotero 前；
+8. 总 Suggest 最多 100 条，且对 bibliography+Zotero 全库匹配、排序后才截断；缩窄查询后，先前未进入前 100 条的项目能够出现；
+9. 记录 Zotero 请求次数：首次加载、缓存过期、相关设置变化或手动刷新之外，输入/退格每个字符都只筛选本地快照；
+10. 输入查询、退格清空、再次输入仍自动重开；
+11. `\cite{keepA, query, keepB}` 只替换 query；
+12. BibTeX/BibLaTeX、自定义路径、群组库、dirty `.bib`、Undo；
+13. Zotero 关闭、端口错误、库错误、超时和 Local API fallback；
+14. 未信任工作区不访问端口、不写入文件；
+15. 不同 key 但双方有效 DOI 相同必须复用已有 `.bib` key；双方有效 DOI 不同即使其他元数据相同也必须冲突；ISBN 只有标题一致且双方提供的第一作者 family name/年份不矛盾时才辅助判同，共享 ISBN 的不同章节不得折叠；
+16. Zotero 重复 citation key 的整组记录都不显示，Output 只报告组数；手动刷新前取得的旧候选在刷新后不得接受；
+17. 安装 LaTeX Workshop 时确认第三方候选无法由 TeXLeaf 选择性删除，并验证文档中推荐的 label 配置行为。
 
 ## AI 写作手工验收
 
@@ -293,18 +299,18 @@ Linux 也应至少在一个常见发行版/桌面会话做安装、片段、引�
 
 ## Release 检查清单
 
-1. 更新 `package.json` 版本为 `0.8.11`，同步 README/CHANGELOG；
+1. 更新 `package.json` 版本为 `1.0.0`，把未发布的 0.8.12 变更并入 1.0.0，并同步 README/CHANGELOG/Wiki/release notes；
 2. 确认 README 按片段、AI 写作、文献、预览四部分描述，并准确说明 AI 默认关闭、DeepSeek Chat Completions/OpenAI Responses、两个独立自定义 Base URL、14 个 application 级设置、按目标隔离凭据、独立计费和隐私边界；
-3. 检查出厂 article 模板使用 `\bibliographystyle{alpha}`；
+3. 检查出厂 article 模板使用 `\bibliographystyle{alpha}`，默认 trigger 为 `article-cn` / `article-en`，Beamer 仍为 `beamer-cn` / `beamer-en`；完成一次性旧 factory trigger 迁移的 marker、冲突和不重试验收；
 4. 运行 `pnpm install --frozen-lockfile`（CI/干净环境）；
 5. 运行 `pnpm run release:verify`；
 6. 完成 Windows、macOS、Linux 对应的自动/人工验收；
-7. 运行 `pnpm run package` 生成 `texleaf-0.8.11.vsix`；
+7. 运行 `pnpm run package` 生成 `texleaf-1.0.0.vsix`；
 8. 用 `vsce ls --no-dependencies` 或解包检查 VSIX 清单；
 9. 确认不包含 `src/`、`test/`、`.git/`、node_modules 散目录、旧 VSIX、日志或用户数据；
-10. 在全新隔离 Profile 安装**最终 VSIX**再做一次管理器、AI 默认关闭/无 Key 不联网、citation 和 Math Preview 冒烟；
+10. 在全新隔离 Profile 安装**最终 VSIX**再做一次管理器、AI 默认关闭/无 Key 不联网、citation 和 Math Preview 冒烟；citation 必须覆盖全库本地相关度排序、100 条末端截断、继续输入重算、逐键不请求 Zotero，以及同/异 DOI、受约束 ISBN 与重复 citation key 整组隐藏；
 11. 记录文件大小和 SHA-256；
-12. 提交可审阅的源码变更，创建签名/普通 tag `v0.8.11`；
+12. 提交可审阅的源码变更，创建签名/普通 tag `v1.0.0`；
 13. 推送源码分支和 tag；
 14. 创建 GitHub Release，把 VSIX 作为 Release asset 上传；
 15. 下载 Release 资产复核哈希和安装。
@@ -325,18 +331,18 @@ out/
 
 - Git commit：TypeScript、package/lockfile、模板、测试、README、许可证；
 - Git tag：对应可复现版本；
-- GitHub Release：`texleaf-0.8.11.vsix`、release notes，可选哈希；
+- GitHub Release：`texleaf-1.0.0.vsix`、release notes，可选哈希；
 - 不把 VSIX 通过 Git LFS 或普通 Git 放进源码历史；
 - 不把本地 `dist/` 当作源码提交。
 
 示例（确认仓库、tag 和权限后执行）：
 
 ```bash
-git tag v0.8.11
+git tag v1.0.0
 git push origin main
-git push origin v0.8.11
-gh release create v0.8.11 texleaf-0.8.11.vsix \
-  --title "TeXLeaf 0.8.11" \
+git push origin v1.0.0
+gh release create v1.0.0 texleaf-1.0.0.vsix \
+  --title "TeXLeaf 1.0.0" \
   --generate-notes
 ```
 
@@ -359,7 +365,7 @@ git clone https://github.com/zhangxh-math/texleaf.wiki.git texleaf.wiki
 # 将 .wiki-publish/*.md 放入 texleaf.wiki/
 cd texleaf.wiki
 git add Home.md _Sidebar.md *.md
-git commit -m "Document TeXLeaf 0.8.11"
+git commit -m "Document TeXLeaf 1.0.0"
 git push origin master
 ```
 

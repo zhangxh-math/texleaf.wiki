@@ -1,9 +1,6 @@
 # 文献与 Zotero
 
-TeXLeaf 在 `\cite{...}` 及用户配置的其他 citation 命令中提供 VS Code 原生 Suggest。候选按来源排序：
-
-1. 当前 bibliography 中已经存在的有效条目；
-2. Zotero/Better BibTeX 中尚未加入该 bibliography 的条目。
+TeXLeaf 在 `\cite{...}` 及用户配置的其他 citation 命令中提供 VS Code 原生 Suggest。它先合并当前 bibliography 中已有的有效条目与 Zotero/Better BibTeX 中尚未加入该 bibliography 的条目，再对全库本地匹配和排序。**相关度优先于来源**；只有相关度相同时，已有 bibliography 条目才排在 Zotero 条目前。
 
 接受已有条目只插入 citation key；接受 Zotero 条目时，TeXLeaf 先导出 BibTeX/BibLaTeX，再把 bibliography 追加和 TeX citation 修改作为同一批文本编辑提交。
 
@@ -53,14 +50,28 @@ TeXLeaf 自己创建的候选左侧只显示：
 
 ## 搜索与多篇引用
 
-TeXLeaf 会自行对以下字段进行规范化子串匹配：
+TeXLeaf 1.0.0 的可搜索字段严格是：
 
+- citation key；
 - 标题；
 - 作者；
 - 年份；
-- citation key。
+- DOI；
+- ISBN。
 
-搜索会折叠大小写、常见重音和标点差异。例如输入作者姓氏、标题中的几个词、`2025` 或 key 的一部分，都可以保留相应条目。
+查询会折叠大小写和常见重音，拆分成规范化词项并去重；多个不同词项按 AND 组合，但允许分别命中不同字段。例如标题词、作者姓氏和年份可以共同筛出一条记录。期刊/出版物（container）、摘要、标签和笔记不参与搜索，TeXLeaf 也不做拼写纠错；输入错误拼写不会被自动近似到另一个词。
+
+结果按以下相关度层级排序：
+
+1. 原始 citation key（保留标点）的精确匹配；
+2. 去标点紧凑 key 的精确匹配或前缀匹配；
+3. DOI / ISBN 的精确匹配；
+4. 可搜索文本中的全词或词首匹配；
+5. 普通子串匹配。
+
+因此 `smith-2025` 对原始 key 的精确命中，与去标点后 `smith2025` 的紧凑 key 命中属于不同等级。先比较相关度，只有相关度完全相同的结果才按 bibliography 优先于 Zotero 的来源规则打破平局；之后使用稳定的标题和 key 次序，避免列表无故跳动。
+
+原生 Suggest 总共最多显示 100 条。这个上限不是 Zotero 读取上限：TeXLeaf 先对 bibliography 与 Zotero 的**完整本地快照**匹配和排序，再截取前 100 条。每次继续输入都针对完整快照重新计算，因此上一轮未进入前 100 条的文献仍可在查询缩窄后出现。
 
 在一个 citation 中添加多篇：
 
@@ -100,16 +111,16 @@ TeXLeaf 解析常见的花括号、引号、连接值、注释和嵌套字段。
 
 ## 已有条目与 Zotero 条目去重
 
-候选和提交阶段按以下身份比较：
+候选和提交阶段都使用 fail-closed 身份规则：
 
-1. 精确 citation key；
-2. 规范化 DOI；
-3. 规范化 ISBN；
-4. 字段足够时，规范化标题 + 第一作者 + 年份。
+1. 精确 citation key 只有在现有与候选元数据没有明确冲突时才复用；
+2. 双方都提供有效 DOI 时，相同的规范化 DOI 是可跨 key 复用的强身份；不同的有效 DOI 则是明确冲突，即使标题、作者和年份看似相同也不判为同一文献；
+3. ISBN 不能单独证明文献相同。只有规范化标题一致，并且双方提供的年份与第一作者 family name 不矛盾时，ISBN 才作为辅助身份；共享同一本书 ISBN 的不同章节不会因此折叠；
+4. 没有标识符强证据时，只有规范化标题和年份一致、且第一作者有一致证据，才复用已有条目。
 
-如果 Zotero 中的同一文献已经以另一个 key 存在于 `.bib`，只保留 bibliography 中现有项；提交期间才被另一个窗口导入的等价条目，也会复用最新 bibliography key，而不是追加重复记录。
+如果 Zotero 中的同一文献已经以另一个 key 存在于 `.bib`，只保留 bibliography 中现有项；提交期间才被另一个窗口导入的等价条目，也会复用最新 bibliography key，而不是追加重复记录。相同 key 已被明显不同的文献占用时，TeXLeaf 会报错并停止，不覆盖原条目。
 
-若相同 key 已被明显不同的文献占用，TeXLeaf 会报错并停止，不覆盖原条目。
+如果 Zotero 当前库中的多个记录拥有同一个 citation key，TeXLeaf 不会任选一条：该重复组的每个成员都会从补全中隐藏，Output → TeXLeaf 只记录重复组数而不输出文献内容。手动刷新后，旧 Suggest 中携带过期快照身份的候选也会在接受阶段被拒绝。
 
 ## 导入格式与原子编辑
 
@@ -192,7 +203,7 @@ TeXLeaf 的 `extensionKind` 优先 `ui`，因此在 VS Code Desktop 的 WSL、Re
 
 VS Code 会把当前上下文中所有 Completion Provider 的返回结果合并到一个 Suggest 中。TeXLeaf 只能决定自己返回什么，**不能选择性删除、改写或隐藏 LaTeX Workshop 等第三方扩展的候选**。
 
-TeXLeaf `0.8.11` 为 `[latex]` 和 `[tex]` 提供：
+自 TeXLeaf `0.8.11` 起，`[latex]` 和 `[tex]` 默认提供：
 
 ```jsonc
 "editor.wordBasedSuggestions": "off"
@@ -216,13 +227,13 @@ TeXLeaf `0.8.11` 为 `[latex]` 和 `[tex]` 提供：
 
 ## 缓存与刷新
 
-Zotero 文献列表默认在内存缓存 30 秒。以下操作会刷新或失效：
+Zotero 文献列表默认在内存缓存 30 秒，并作为当前 citation 会话的完整本地搜索快照。键入、删除或替换查询词时只重算这个快照，不会逐键请求 Zotero。以下操作会刷新或失效：
 
 - 运行 **TeXLeaf: 刷新 Zotero 参考文献缓存**；
 - Zotero 相关设置改变；
 - 缓存过期后再次进入 citation。
 
-自动加载失败有短暂冷却，避免每次按键都轰炸本机端口；手动刷新会立即重试并显示可读错误。Zotero 不可用时，bibliography 中已有条目仍应可搜索和插入。
+首次需要 Zotero 候选、缓存过期、相关设置改变或手动刷新时才请求本机 Zotero。自动加载失败有短暂冷却，避免重复轰炸本机端口；手动刷新会立即重试并显示可读错误。Zotero 不可用时，bibliography 中已有条目仍应可搜索和插入。
 
 ## 工作区信任与安全
 
@@ -241,8 +252,13 @@ TeXLeaf 只发往回环地址，bibliography 只允许工作区内相对 `.bib` 
 | --- | --- |
 | `\cite{}` 没有 TeXLeaf 条目 | 文件是否已保存为 `.tex`、工作区是否信任、两个总开关、citation command 列表 |
 | 只有 `.bib` 现有条目，没有 Zotero | Zotero 是否运行、本机通信、端口、library、输出日志 |
+| 搜索不到期刊、摘要、标签或笔记中的词 | 这些字段有意不参与搜索；请改用 key、标题、作者、年份、DOI 或 ISBN |
+| 拼错一个词后没有近似结果 | 1.0.0 不做拼写纠错；输入正确词、词首或子串 |
+| 结果只有 100 条，或缩窄后出现新条目 | Suggest 最多显示全库相关度排序后的 100 条；继续输入会从完整本地快照重新筛选 |
+| bibliography 条目没有总在 Zotero 前面 | 相关度优先；只有相关度相同才偏好 bibliography 来源 |
 | 仍出现纯 key 行 | 判断是 VS Code word 候选还是 LaTeX Workshop provider；见上节 |
-| Zotero 文献已存在却显示“未导入” | 检查 DOI/ISBN/标题/第一作者/年份是否完整，及 `.bib` 是否未保存 |
+| Zotero 文献已存在却显示“未导入” | 检查 DOI 是否有效且一致；ISBN 还要求标题一致、已提供的第一作者 family name/年份不矛盾，并确认 `.bib` 未保存修改已被当前编辑器模型读取 |
+| 某个 Zotero key 完全不显示 | 检查 Output → TeXLeaf 是否报告重复 citation key 组；同 key 的整组记录会全部隐藏，需先在 Zotero/Better BibTeX 中消除歧义 |
 | 导入到错误文件 | 检查 `bibliographyFile`、当前文档所属 workspace root 和同名 `.bib` 层级 |
 | 群组库无结果 | 使用准确名称或数字 library ID |
 | 一直超时 | 检查 extension host 位置、端口、沙箱/Remote 边界，不要开放公网 |

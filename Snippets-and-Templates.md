@@ -1,6 +1,6 @@
 # 片段与模板
 
-TeXLeaf `0.8.11` 的“片段”部分包括：
+TeXLeaf `1.0.0` 的“片段”部分包括：
 
 - 当前 VS Code Profile 内的 212 条默认 Snippet；
 - 四个可编辑的整篇 TeX 模板；
@@ -44,9 +44,9 @@ TeXLeaf `0.8.11` 的“片段”部分包括：
 
 ### 原生 Suggest 与 Tabout
 
-TeXLeaf 只把与光标前输入具有**非空 trigger 前缀匹配**的普通片段加入原生 Suggest。例如输入 `+` 时可以看到 `+-`，继续输入成 `+1` 后，该候选会在刷新时移除；完全无关的片段不会以零宽候选留在列表里。需要不先输入 trigger 就浏览当前上下文可直接插入的普通片段时，使用 `Ctrl+Alt+L`（macOS 为 `Cmd+Alt+L`）。
+TeXLeaf 先收集当前上下文中全部适用普通片段，把与光标前输入匹配长度最长、且长度非零的 trigger 组加入原生 Suggest，并额外保留所有已经完整输入的 literal trigger。这样 regex shadow 或重复 ID 不会把完整字面量候选筛掉；只有 runtime 唯一选中的 exact literal 获得 Keyword 类型、preselect 与 exact sort 优先级，其他完整 literal 仍按普通 Snippet 候选排序。例如输入 `+` 时可以看到 `+-`，继续输入成 `+1` 后，该候选会在刷新时移除；输入 `ss` 时保留匹配两个字符的 `SS2`、`SSE`、`SSP`、`SSS`，不会混入仅匹配末尾单个 `s` 的 `sum`、`sim`、`sub`、`sup`。需要不先输入 trigger 就浏览当前上下文可直接插入的普通片段时，使用 `Ctrl+Alt+L`（macOS 为 `Cmd+Alt+L`）。
 
-Suggest 可见时，`Tab` 会先遵守精确 TeXLeaf trigger 的既有兜底。没有精确 trigger 时，只有当前位置实际能越过右括号、`\rangle` 或数学结束分隔符才执行 Tabout；规划不到目标就交还给 VS Code 接受当前选中的原生补全。数学区域的活动 Snippet Session 若仍有下一 tabstop，会由专用路由先关闭 Suggest、再前往该占位符；普通 Suggest-aware Tabout 路径不在活动 Snippet Session、Inline Suggest、Rename 输入框或 Matrix action 中触发，因此不会改写这些上下文原来的 Tab 优先级。
+Suggest 可见时，`Tab` 会先遵守精确 TeXLeaf trigger 的既有兜底。没有精确 trigger 时，只有当前位置实际能越过右括号、`\rangle` 或数学结束分隔符才执行 Tabout；规划不到目标就交还给 VS Code 接受当前选中的原生补全。数学区域的活动 Snippet Session 若仍有下一 tabstop，会由专用路由先关闭 Suggest、再前往该占位符；普通 Suggest-aware Tabout 路径不在活动 Snippet Session、Inline Suggest 或 Rename 输入框中触发。Matrix/Align 中同样先使用当前单元格内的真实 Tabout 目标；没有目标且 Suggest 可见时接受候选，没有 Suggest 时才插列。
 
 ### 自动放大括号后的光标与 Tabout
 
@@ -86,10 +86,12 @@ Suggest 可见时，`Tab` 会先遵守精确 TeXLeaf trigger 的既有兜底。�
 
 | 默认 Trigger | 类型 | 文档类 |
 | --- | --- | --- |
-| `tmpa-cn` | 中文论文 | `ctexart` |
-| `tmpa-en` | 英文论文 | `article` |
+| `article-cn` | 中文论文 | `ctexart` |
+| `article-en` | 英文论文 | `article` |
 | `beamer-cn` | 中文演示 | `ctexbeamer` |
 | `beamer-en` | 英文演示 | `beamer` |
+
+1.0.0 只考虑一次旧 article factory trigger 迁移。当前 factory trigger 仍为 `tmpa-cn` / `tmpa-en` 时，分别尝试改为 `article-cn` / `article-en`；当前已经是其他值时保持不变。迁移 marker 会在尝试前写入，所以新 trigger 已被占用、与其他 trigger 存在前缀冲突或提交失败时，TeXLeaf 会保留旧值并在 **Output → TeXLeaf** 记录原因，但之后激活不会反复覆盖。marker 已写入后，即使用户日后主动把 trigger 改回 `tmpa-cn` / `tmpa-en`，也不会再次迁移。Beamer trigger 不参与这次迁移。
 
 模板展开要求：
 
@@ -231,11 +233,13 @@ TeXLeaf 会把有效、已保存且序列化 envelope 不超过 256 KiB 的内�
 
 在 `texleaf.matrixEnvironments` 中的环境：
 
-- `Tab`：先处理活动 snippet tabstop；之后插入下一列 ` & `；
+- `Tab`：先处理活动 snippet tabstop，再越过当前单元格内的右侧闭合符；没有局部 Tabout 目标时才插入下一列 ` & `；
 - `Enter`：块级环境插入 `\\`、换行并保持缩进；行内 matrix 使用不换行形式；
 - `Shift+Enter`：跳到当前数学环境之后。
 
 `texleaf.matrixShortcuts` 还控制安全的 `\left...\right...` 跨行 Enter。在 equation、align、aligned、gather、multline、flalign、split 等可换行环境中，若光标位于唯一、顶层、可确定配对内：
+
+自动放大括号不会把未转义的 `&`、`\\`、`\cr`、`\crcr` 或 `\tabularnewline` 两侧的普通括号配成跨单元格/跨行 `\left...\right`。Tabout 使用同一边界，允许跳过边界前的局部闭合符，但绝不会继续扫描到下一单元格或下一行。例如在分母中输入 `nsr` 得到 `\frac{1}{n^{2}|}` 后，第一次 `Tab` 越过分母 `}`，下一次没有局部闭合符时才执行 Matrix 插列。
 
 ```tex
 \left(a+b\right)
