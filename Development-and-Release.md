@@ -52,8 +52,8 @@ pnpm run package
 ### 入口与配置
 
 - `src/extension.ts`：激活、命令、控制器和生命周期；
-- `src/config.ts`：52 个设置的读取、兼容值、作用域和安全规范化；其中 14 个 AI 设置只读取 application 级用户/Profile 值；
-- `package.json`：四组 Settings、命令、键位、工作区信任和 language defaults。
+- `src/config.ts`：56 个设置的读取、兼容值、作用域和安全规范化；其中 14 个 AI 设置与 `texleaf.visualEditor.defaultMode` 只读取 application 级用户/Profile 值；
+- `package.json`：五组 Settings、命令、键位、工作区信任和 language defaults。
 
 ### 片段与模板
 
@@ -86,8 +86,9 @@ TeXLeaf citation item 左侧是标题+来源，`detail` 保持空，右侧 Markd
 - `src/ai/issueLocation.ts`：把 UTF-16、Unicode code point、UTF-8 byte 与 CRLF 换行计数的模型坐标收敛到唯一逐字源码范围，不执行 Unicode/空白归一化或模糊匹配；
 - `src/ai/deepseekClient.ts`：DeepSeek Chat Completions Base URL 规范化、非思考 JSON 请求、空/无效 JSON 单次重试、严格单层完整 JSON fence、响应结构/长度/用量验证和安全错误子码；
 - `src/ai/openaiClient.ts`：OpenAI Responses + Structured Outputs 请求、默认 `gpt-5.6-luna`、Base URL 规范化、`store:false`、响应/refusal/incomplete 校验和脱敏错误；
-- `src/aiIssuesTree.ts`：活动栏“AI 写作问题”的检查/pending 状态、列表项、真实严重性、拒绝摘要、只滚动不移动主光标的源码定位和单条操作；模型文字始终按不受信任文本显示；
-- `src/aiWritingController.ts`：consent、SecretStorage、workspace trust、编辑器装饰线、专用 Hover/Quick Fix/问题树、改写、行内补全、默认 900 毫秒防抖、取消、同版本同句子去重、逐句提交、同句非相交问题保留、问题快照恢复、8/64/32 请求上限、批量应用确认和过期结果拒绝；AI 问题不发布原生 Diagnostic；
+- `src/problemDiagnostics.ts`：原生 Problems Diagnostic code 的安全编解码、可视化定位标记和旧形态兼容；source 由控制器固定为 `TeXLeaf AI`；
+- `src/aiIssuesTree.ts`：保留隐藏的旧命令 ID 作为原生 Problems/建议卡的兼容转发层，不再注册活动栏“文档问题”视图；模型文字始终按不受信任文本处理；
+- `src/aiWritingController.ts`：consent、SecretStorage、workspace trust、`DiagnosticCollection`、编辑器装饰线、专用 Hover/Quick Fix/建议卡、改写、行内补全、默认 900 毫秒防抖、取消、同版本同句子去重、逐句提交、同句非相交问题保留、问题快照恢复、8/64/32 请求上限、批量应用确认和过期结果拒绝；
 - `test/aiProse.test.ts`、`test/aiIssuePersistence.test.ts`、`test/deepseekClient.test.ts`、`test/openaiClient.test.ts`：遮罩/公式占位/映射、细粒度增量保留、exact-source-only 持久恢复、fail-closed、双 Provider 请求体、中文说明/原语言替换合约、URL/模型、错误分类和恶意/无效响应测试。
 
 AI 网络入口必须继续满足：默认关闭、受信任窗口、已有文件名和路径的 `file:`/`vscode-remote:` `.tex`、LaTeX/TeX language ID、当前 Provider/规范化 endpoint 专用 consent 和当前环境 SecretStorage Key。这里使用当前编辑器内存正文，可能包含尚未落盘的编辑。DeepSeek 只调用规范化 Base URL 下的 `/chat/completions`；OpenAI 只调用规范化 Base URL 下的 `/responses`，两者不跨协议回退。每个规范化 DeepSeek/OpenAI URL 必须独立派生 Secret/consent；默认 DeepSeek 官方 URL 继续兼容旧 `v1` 记录，自定义 DeepSeek URL 绝不能复用。测试不得使用真实 API Key 或依赖实际 AI 网络。
@@ -123,11 +124,11 @@ Worker 与 extension 分别 bundle；VSIX 中不包含 `src/`、`test/` 或 node
 
 - TeX 扫描、数学上下文、标签抑制；
 - trigger 匹配、priority、正则、v1/v2 占位符；
-- 默认 212 条 Snippet 与四个模板；
+- 默认 223 条 Snippet 与四个模板；
 - 管理器生成 HTML、CSP、ready 握手、表单和批量替换；
 - citation 分段、BibTeX 解析、key/标题/作者/年份/DOI/ISBN 查询、多词去重 AND 跨字段命中、相关度/来源平局排序、全库后截断和去重；
 - Zotero JSON-RPC/Local API、library、导出与错误映射；
-- AI 正文 allowlist/fail-closed 遮罩、公式等长语义占位、UTF-16/code point/UTF-8/CRLF offset 精确重定位、逐条响应校验、DeepSeek/OpenAI 请求契约、`auto`/`English`/`Chinese` 有界语言标签、简体中文说明/原语言 replacement、Base URL/Secret 身份隔离、脱敏安全子码，以及自动检查去重/取消、句子上下文+问题级增量保留、部分成功提交、无原生 Diagnostic UI、exact-source-only 本机问题恢复与活动栏 pending 问题树模型；
+- AI 正文 allowlist/fail-closed 遮罩、公式等长语义占位、UTF-16/code point/UTF-8/CRLF offset 精确重定位、逐条响应校验、DeepSeek/OpenAI 请求契约、`auto`/`English`/`Chinese` 有界语言标签、简体中文说明/原语言 replacement、Base URL/Secret 身份隔离、脱敏安全子码，以及自动检查去重/取消、句子上下文+问题级增量保留、部分成功提交、source `TeXLeaf AI` 的原生 Problems、精确跨编辑器定位、exact-source-only 本机问题恢复与状态栏 pending 模型；
 - Math Preview 扫描、宏、光标、SVG、主题和布局。
 
 测试数量会随版本增加，不应在 Wiki 固定为永久不变的数字；1.0.0 发布候选应以当次 `pnpm test` 的全绿结果为准。
@@ -200,14 +201,14 @@ Linux 也应至少在一个常见发行版/桌面会话做安装、片段、引�
 2. 输入 `ss`，确认保留匹配两个字符的 `SS2`、`SSE`、`SSP`、`SSS`，不混入只匹配末尾单个 `s` 的 `sum`、`sim`、`sub`、`sup`；退回单个 `s` 和输入完整 trigger 时仍正常。另覆盖 regex shadow、重复 ID 和“完整 literal 不属于更长 partial group”：所有已完整输入的 literal trigger 都必须额外保留，但只有 runtime 唯一选中的 exact literal 获得 Keyword 类型、preselect 与 exact sort，其余保持普通 Snippet 排序。
 3. 在 `\(...^{+}\)` 中把光标放在 `+` 与指数右花括号之间，确认 `+-` 已在 Suggest 中选中后按 `Tab`；应越过真实右括号，不得接受该候选。
 4. 在 `$+x$` 中把光标放在 `+` 与 `x` 之间；`+-` 已选中时按 `Tab` 应接受该原生补全，因为右侧普通公式内容使当前位置没有真实 Tabout 目标，不得吞键或插入缩进。
-5. 数学区域的活动 Snippet Session 中显示竞争 Suggest，确认 Tab 先关闭 Suggest、再前往下一 tabstop；完整 TeXLeaf trigger、Inline Suggest 与 Rename 输入框分别保持既有优先级。Matrix/Align 中当前单元格有真实闭合符时先 Tabout，没有目标且 Suggest 可见时接受候选，没有 Suggest 时才插列。
+5. 数学区域的活动 Snippet Session 中显示竞争 Suggest，确认 Tab 先关闭 Suggest、再前往下一 tabstop；完整 TeXLeaf trigger、Inline Suggest 与 Rename 输入框分别保持既有优先级。Matrix/Align 中只有光标位于当前单元格尚未闭合的定界符内时才先 Tabout；没有结构目标且 Suggest 可见时接受候选，没有 Suggest 时才插列。
 6. 按 `Ctrl+Alt+L`（macOS 为 `Cmd+Alt+L`），确认没有输入 trigger 前缀时仍可浏览和插入当前上下文可直接插入的普通片段。
-7. 在 `$()$` 的圆括号内输入 `sum`，确认得到 `$\left(\sum|\right)$`；再输入 `+` 使当前位置没有精确手动片段 trigger，按一次 `Tab` 应跳到 `\right)` 后。刚停在 `\sum` 后直接按 `Tab` 时，既有 `sum`-limits 手动片段优先展开属于预期；本身带 tabstop 的片段不得被合成占位符打乱顺序。
-8. 在 `align*` 中把普通 `(` 与 `)` 分放到未转义 `&`、`\\`、`\cr`、`\crcr`、`\tabularnewline` 两侧，再于其中输入 `sum`：不得生成跨单元格/跨行 `\left...\right`，光标应停在局部 `\sum` 后。另在 `\frac{1}{n^{2}|}` 中按 Tab：第一下越过分母 `}` 且不插 ` & `，下一下无局部闭合符时才插列；转义 `\&` 与注释中的边界同形文本不得误阻断。
+7. 在 `$()$` 的圆括号内输入 `sum`，确认得到 `$\left(\sum|\right)$`；再输入 `+` 使当前位置没有精确手动片段 trigger，按一次 `Tab` 应跳到 `\right)` 后。再在 `$(1-())$` 最内层输入 `//`，必须一次得到 `$\left(1-\left(\frac{}{}\right)\right)$`，并依次导航分子、分母和最终位置；三层混合括号、已有尺寸中间层、外层 Snippet Session 与撤销边界也要有回归。刚停在 `\sum` 后直接按 `Tab` 时，既有 `sum`-limits 手动片段优先展开属于预期；本身带 tabstop 的片段不得被合成占位符打乱顺序。
+8. 在 `align*` 中把普通 `(` 与 `)` 分放到未转义 `&`、`\\`、`\cr`、`\crcr`、`\tabularnewline` 两侧，再于其中输入 `sum`：不得生成跨单元格/跨行 `\left...\right`，光标应停在局部 `\sum` 后。另在 `\frac{1}{n^{2}|}` 中按 Tab：第一下越过分母 `}` 且不插 ` & `，下一下无局部目标时才插列；再把光标放在 cell 开头并令后文含 `\Phi_{1,2}`，必须直接插列，不能跳到未来参数的 `}`。转义 `\&` 与注释中的边界同形文本不得误阻断。
 
 ## 管理器手工验收
 
-- 全新 Profile 打开管理器，加载 212 条 Snippet 和四个模板；
+- 全新 Profile 打开管理器，加载 223 条 Snippet 和四个模板；
 - 搜索、分类/状态筛选、添加、复制、删除；
 - 修改 trigger/replacement/options/category/description/priority/flags/syntaxVersion/enabled；
 - 表单同行输入框顶部对齐，说明文字位于字段下方；
@@ -261,9 +262,9 @@ Linux 也应至少在一个常见发行版/桌面会话做安装、片段、引�
 11. 用含 emoji、CJK、CRLF、孤立 surrogate 与重复短语的响应覆盖零/一基的 UTF-16、Unicode code point、UTF-8 byte 和换行计数差异：只允许逐字且无歧义的本地重定位；空 original、非法 offset、找不到或歧义位置均按项丢弃，Unicode/引号/空白归一化和模糊匹配不得启用；请求 prompt 要求插入使用相邻非空原文锚点并在 replacement 保留锚点，但本地不得错误要求每个普通替换都包含 original；
 12. 同一响应混入一条无效、一对完全重复、一组真正重叠和两条独立有效建议，确认无效项被丢弃、重复项保留一条并计 `duplicate-issue`、重叠连通组整组丢弃、独立有效项保留；顶层 `issues` 结构无效仍整批失败，日志只记录拒绝数量和去重安全子码；
 13. 构造 OpenAI refusal、incomplete、空 output、错误 schema、401/403/429/5xx，确认 fail closed 且只记录安全错误子码；
-14. 检查活动栏“AI 写作问题”：当前文档状态、pending 数量、徽标、行号/类别/真实严重性/`原文 → 替换`/解释和单项应用/忽略正确；点击只滚动、不移动主光标；编辑器只画装饰线，专用 Hover 只出现一份，原生 Diagnostic/Problems 中无 AI 重复项，树严重性不变，TeXLeaf 不播放检查音频；模型文字不能形成可执行 Markdown 命令；
+14. 检查原生 Problems：每个安全建议只出现一条 source `TeXLeaf AI` 的 Diagnostic，行列/类别/真实严重性正确；点击必须打开正确物理文档，在原生或可视化编辑器定位范围并显示 `原文 → 替换`、解释和应用/忽略建议卡。装饰线、专用 Hover 和 Quick Fix 继续使用同一个 issue ID；模型文字不能形成可执行 Markdown 命令。活动栏不得再出现独立“文档问题”视图，LaTeX 编译 Diagnostic 只来自 LaTeX Workshop；
 15. 用 mock 构造 42 条独立有效建议和 20 条重复、重叠、找不到或歧义候选，确认 UI 显示 42 条可审阅和 20 条安全忽略，不误报 API Key/余额错误且原文未改；
-16. 从 Command Palette 与视图工具栏运行“应用全部”，确认先出现模态确认，并在确认后按稳定 lineage ID 从当前安全状态重新解析确认前捕获的全部建议，再验证文档版本、范围、原文和重叠；确认期间仅发生内容等价的 state 对象刷新时不得误失败，正文版本已变、任一捕获 ID 已移除/失效/无法唯一解析或任一校验失败时仍整批不修改；确认后新增、未被确认的问题不得纳入本批。另保存一个刷新前的问题树节点，在其问题前插入/删除文字使范围安全平移，确认旧节点仍能应用一次；真正失效的节点只刷新列表并显示短状态栏，不弹“文档已变化”，也不播放音效；
+16. 从 Command Palette 运行“应用全部”，确认先出现模态确认，并在确认后按 stable lineage ID 从当前安全状态重新解析确认前捕获的全部建议，再验证文档版本、范围、原文和重叠；确认期间仅发生内容等价的 state 对象刷新时不得误失败，正文版本已变、任一捕获 ID 已移除/失效/无法唯一解析或任一校验失败时仍整批不修改；确认后新增、未被确认的问题不得纳入本批。另保存一个刷新前的 Quick Fix/建议卡，在其问题前插入或删除文字使范围安全平移，确认旧入口仍能应用一次；真正失效的入口只刷新 Problems 并显示短状态栏，不弹“文档已变化”；
 17. 保持默认 900 毫秒，连续键入确认重置防抖、取消旧请求且不是每键联网；同版本同句子同配置去重，每批最多 8 句、每版本最多 64 个不同句子。覆盖中文无空格分句、句号/空行 split/merge、零宽边界、累计 pending 与同事务多处编辑：old ∪ new 只作为 provider 上下文；问题失效只看 precise dirty ranges，同句非相交项须经 exact `original`、strict remap、editable prose 后保留，自动回应仅替换命中 dirty/new issue 的旧项。保存/空 change 不清结果。让后句 API 失败，确认前句逐句提交不回滚；手动整篇单次最多 32 个正文段；
 18. 记录带 `$PRIVATE$`、`\[C_{PRIVATE}=42\]` 的 mock 请求，确认公式源码缺席，等长 inline/display marker 受保护且维持 UTF-16 offset；`Take` 后的 display formula 不因遮罩误报缺宾语。两客户端 prompt 都要求 `message`/`explanation` 使用简体中文、replacement 保持来源正文原语言；
 19. 关闭文档/重启扩展宿主验证本机 `globalStorage` 问题恢复：仅在完整源码长度+SHA-256 完全一致后按 exact offset 恢复；外部改动或缓存不匹配整份丢弃并重检，不执行跨源 unique-original。验证不写工作区/Settings Sync/全文、单条校验、2048 条/2 MiB/256 文档/32 MiB 上限、损坏缓存、持久清除、不复活和 deactivate await best-effort flush；
@@ -289,13 +290,13 @@ Linux 也应至少在一个常见发行版/桌面会话做安装、片段、引�
 - 单条无效建议与真正重叠的冲突组不得拖垮同一响应中的独立有效项；完全重复项去重保留一条，顶层结构错误仍整批 fail closed，日志只含拒绝数量和安全子码；
 - AI 日志只含整理过的安全子码和用量，不含 Key、正文、响应正文、原始错误 body 或自定义 endpoint 的敏感路径；
 - AI 模型建议仍经过 offset、原文、可编辑区、重叠、文档版本与 TeX 控制字符校验，不直接应用未验证 JSON；
-- 活动栏问题列表不得把模型文字标记为受信任 Markdown；单条与批量应用都必须重新验证当前版本、范围和 exact 原文，批量应用还必须确认无重叠且先获得用户模态确认；
+- Problems 建议卡与专用 Hover 不得把模型文字标记为受信任 Markdown；单条与批量应用都必须重新验证当前版本、范围和 exact 原文，批量应用还必须确认无重叠且先获得用户模态确认；
 - 自动检查必须保持防抖、取消、同版本同句子去重及每批 8 句/每版本 64 句上限；old ∪ new 句子只作为 provider 上下文，旧问题失效只看 precise dirty ranges，同句非相交建议在 exact 原文、strict remap 与 editable prose 都成立时保留；保存/空 change 保留状态，不确定时清除而不是猜测；
-- AI 问题不得发布原生 Diagnostic 或进入 Problems；装饰线、专用 Hover、问题树和 Quick Fix 仍必须使用同一份经校验的状态，避免重复 Hover 与 Error/Warning accessibility signal；Hover 的“应用这条建议”只能信任白名单内部命令，点击后仍必须由后端重新验证版本、问题身份、范围、exact 原文与 editable prose，模型文字不得成为可执行命令；
+- AI 问题必须通过独立 `DiagnosticCollection` 进入 Problems，source 固定为 `TeXLeaf AI`，每个安全 issue 只发布一次；Diagnostic、装饰线、专用 Hover、建议卡和 Quick Fix 必须使用同一份经校验的状态。点击 Problems 条目要跨原生/可视化编辑器打开正确物理 URI 和准确行列；LaTeX 编译 Diagnostic 只由 LaTeX Workshop 发布。Hover/建议卡的应用命令只信任白名单内部 ID，点击后仍由后端重新验证版本、问题身份、范围、exact 原文与 editable prose，模型文字不得成为可执行命令；
 - 问题缓存只能使用当前 Profile/扩展宿主的私有 `globalStorage`，不得写工作区或注册 Settings Sync，不得保存论文全文；仅 exact source hash+length 可恢复，外部改动/缓存不匹配必须 fail closed 重检。上限、字段/TeX 校验、best-effort 原子写与停用 flush 不得绕过；
-- `THIRD_PARTY_NOTICES.md` 和 `licenses/Apache-2.0.txt` 与 bundle 依赖一致；
+- `THIRD_PARTY_NOTICES.md`、`licenses/` 与 bundle 依赖一致；
 - README、Wiki 致谢与 `THIRD_PARTY_NOTICES.md` 能准确区分产品灵感、实际发行依赖和相应许可证；
-- `LICENSE`、第三方 notice 和模板隐私清理完整。
+- `package.json` 为 `GPL-3.0-only`，VSIX 包含 GPLv3 `LICENSE`、`NOTICE`、第三方 notice 和许可证文件；`NOTICE` 的合理 TeXLeaf 署名与用户文档输出例外完整，模板隐私测试通过。
 
 ## Release 检查清单
 

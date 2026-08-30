@@ -6,14 +6,15 @@
 @ext:zhangxh-math.texleaf
 ```
 
-TeXLeaf `1.0.0` 的 52 个用户可见设置分为四组：
+TeXLeaf `1.0.0` 的 56 个用户可见设置分为五组：
 
 1. **TeXLeaf · 片段**：22 项；
 2. **TeXLeaf · 文献**：9 项；
 3. **TeXLeaf · AI 写作**：14 项；
-4. **TeXLeaf · 预览**：7 项。
+4. **TeXLeaf · 可视化编辑器**：4 项；
+5. **TeXLeaf · 预览**：7 项。
 
-没有单独“高级”组；高级匹配参数归入“片段”。片段、文献和预览设置的 scope 是 `resource`，可以在用户、工作区、工作区文件夹或语言级范围覆盖；全部 14 个 AI 写作设置的 scope 是 `application`，只能在用户或当前 Profile 层配置，并可随普通 VS Code Settings Sync 同步。工作区、工作区文件夹和 `.vscode/settings.json` 不能开启 AI、重定向目标、切换 Provider/模型，或修改防抖与发送长度等费用相关参数。数组和对象较适合在 `settings.json` 中编辑。
+没有单独“高级”组；高级匹配参数归入“片段”。片段、文献、预览以及可视化编辑器中的项目/兼容设置使用 `resource` scope，可以在用户、工作区、工作区文件夹或语言级范围覆盖；全部 14 个 AI 写作设置和 `texleaf.visualEditor.defaultMode` 使用 `application` scope，只能在用户或当前 Profile 层配置。工作区、工作区文件夹和 `.vscode/settings.json` 不能开启 AI、重定向目标、切换 Provider/模型，或修改防抖与发送长度等费用相关参数。数组和对象较适合在 `settings.json` 中编辑。
 
 ## TeXLeaf · 片段
 
@@ -42,9 +43,11 @@ TeXLeaf `1.0.0` 的 52 个用户可见设置分为四组：
 | `texleaf.maxRegexScanLength` | `512` | 正则规则向光标前扫描长度，范围 `64–8192` |
 | `texleaf.wordDelimiters` | `"., +-\\n\\t:;!?\\/{}[]()=~$"` | `w` 选项认可的词边界；`\n`/`\t` 会解码 |
 
-`texleaf.autoEnlargeBrackets` 开启时，如果一个无显式 tabstop 的普通片段使整个括号范围改写为 `\left...\right`，0.8.11 会把光标恢复到生成的 `\right` 前。例如 `(sum)` 得到 `\left(\sum|\right)`；继续输入 `+`、上下标等内容，使当前位置没有精确手动片段 trigger 后，按一次 `Tab` 执行 Tabout。刚停在 `\sum` 后直接按 `Tab` 时，既有 `sum`-limits 手动片段优先展开；已经声明 tabstop 的片段不添加合成占位符，仍使用原顺序。
+`texleaf.autoEnlargeBrackets` 开启时，如果一个无显式 tabstop 的普通片段使整个括号范围改写为 `\left...\right`，0.8.11 会把光标恢复到生成的 `\right` 前。例如 `(sum)` 得到 `\left(\sum|\right)`；继续输入 `+`、上下标等内容，使当前位置没有精确手动片段 trigger 后，按一次 `Tab` 执行 Tabout。1.0.0 会在同一数学范围、TeX 花括号作用域和对齐单元内级联处理所有尚未加尺寸的严格包围层：`(1-(//))` 一次得到 `\left(1-\left(\frac{}{}\right)\right)`；已经带尺寸修饰的中间层保持原样，但不会阻断继续检查外层。刚停在 `\sum` 后直接按 `Tab` 时，既有 `sum`-limits 手动片段优先展开；已经声明 tabstop 的片段不添加合成占位符，仍使用原顺序。
 
-1.0.0 起，自动放大与 Tabout 都尊重 TeX 对齐边界：未转义的 `&`、`\\`、`\cr`、`\crcr`、`\tabularnewline` 会分隔单元格或行；注释中的同形文本和转义的 `\&` 不算边界。自动放大不会跨边界生成 `\left...\right`，Tabout 也不会到下一单元格/下一行找闭合符。普通源码换行本身不结束 TeX 行；同一 cell 的合法跨物理换行 pair 仍会放大，并保留原换行与缩进。Matrix/Align 中的 `Tab` 顺序是：精确片段或活动 snippet tabstop、当前单元格内的真实 Tabout、最后才是插入 ` & `。
+无 tabstop 片段的替换与全部尺寸修饰属于一次原子编辑；带 tabstop 的级联则优先保留 VS Code 原生的内层、外层 Snippet Session 导航。由于稳定扩展 API 会在原生 snippet 命令周围固定建立 undo stop，紧接展开执行 Undo 时，内层片段和外部 `\left` / `\right` 会分两个步骤撤销。
+
+1.0.0 起，自动放大与 Tabout 都尊重 TeX 对齐边界：未转义的 `&`、`\\`、`\cr`、`\crcr`、`\tabularnewline` 会分隔单元格或行；注释中的同形文本和转义的 `\&` 不算边界。自动放大不会跨边界生成 `\left...\right`；Tabout 只认领当前 cell 中已经包围光标的最内层 opener 所对应的 closer，不会把右侧未来参数中的 `}` 当目标，也不会到下一单元格/下一行找闭合符。普通源码换行本身不结束 TeX 行；同一 cell 的合法跨物理换行 pair 仍会放大，并保留原换行与缩进。Matrix/Align 中的 `Tab` 顺序是：精确片段或活动 snippet tabstop、当前单元格内的真实 Tabout、最后才是插入 ` & `。
 
 `matrixEnvironments` 的完整默认值：
 
@@ -148,13 +151,26 @@ API Key 不属于设置项：它只通过密码输入框保存到当前扩展环
 
 一次可精确重建的文本事务会把相关旧句与新句并集作为 provider 的完整上下文，但问题失效仅依据实际编辑与累计 pending 的精确 UTF-16 范围。句号/空行 split 或 merge、同一事务多处编辑和零宽边界都会把关联句子加入 pending；与局部范围不相交的同句问题在 exact `original`、strict remap 与 editable prose 都成立时继续保留。自动回应只替换命中 dirty range 或与新问题相交的旧项，手动段落/全文则仍刷新检查范围。保存等空 change 不清结果。每句成功立即合并；同批后续 API 失败不会回滚前句，剩余句子会在活动栏明确显示“等待局部复检”。由于服务商网络延迟、频率限制和 API 费用，这仍是近实时而非无延迟的本地检查。
 
-TeXLeaf 不包含或播放音频，也不发布 AI 原生 Diagnostic。问题用编辑器装饰线标出，专用 Hover 显示一份类别、中文 message/explanation、替换预览与“应用这条建议”；活动栏问题树显示真实严重性，灯泡 Quick Fix 仍可应用/忽略。Hover 只信任白名单中的 TeXLeaf 内部应用命令，模型文字不能生成可执行命令；点击链接后仍会在后端重新验证当前文档版本、问题身份、范围、exact `original` 与 editable prose。AI 问题不会进入 Problems，不会形成重复 Hover 或触发 Error/Warning accessibility signal；点击树条目只滚动到范围，不移动主光标。数学内容则用不可编辑的等长语义占位符替代，公式源码不发送，`Take` 后的 display formula 会作为语法宾语而不是缺失上下文；replacement 保持正文原语言。
+TeXLeaf 不包含或主动播放音频。经过本地校验的 AI 问题通过独立 DiagnosticCollection 发布到 VS Code 原生 **Problems**，source 为 `TeXLeaf AI`；严重性、范围和原有队列顺序保留。点击条目会打开对应物理文档，在可视化编辑器中定位逻辑范围并显示建议卡；编辑器装饰线、TeXLeaf 专用 Hover、灯泡 Quick Fix、单条应用/忽略和确认后的批量应用继续使用同一份安全问题状态。模型文字不能生成可执行命令，每个应用入口仍在后端重新验证当前文档版本、问题身份、范围、exact `original` 与 editable prose。LaTeX 编译问题由 LaTeX Workshop 自己发布，TeXLeaf 不复制或解释。数学内容用不可编辑的等长语义占位符替代，公式源码不发送，`Take` 后的 display formula 会作为语法宾语而不是缺失上下文；replacement 保持正文原语言。
 
 Windows 微软拼音在中文模式下会优先使用 `Ctrl+.` 切换中英文标点；按键没有到达 VS Code 时不会打开 Quick Fix。可以按 `Shift` 切换到英文输入模式后再使用 `Ctrl+.`，或通过 `F1` / Command Palette、右键菜单、灯泡及 Hover 的“应用这条建议”操作。0.8.9 不新增专用快捷键，也不修改用户的输入法或键位设置。
 
 增量重映射已证明未受影响的问题会保留稳定 lineage ID，同时更新当前 fingerprint、文档版本、范围和 UTF-16 offset。已渲染的树节点或 Quick Fix 因而不会仅因前方文字改变导致的安全平移而误报过期；每次应用仍重新验证 exact `original`、当前范围和 editable prose。真正失效的旧节点会刷新树、装饰线与状态，并只在状态栏短暂提示，不弹信息通知，也不播放音效。“应用全部”在确认后按捕获的稳定 ID 从最新安全状态重新解析建议；等价 state 对象刷新不会误失败，正文版本已变、任一捕获问题已移除/失效/无法唯一解析，或者范围、原文或重叠校验失败时仍整批停止。确认后才出现的其他问题不会被纳入本批修改。
 
 校验后的问题会在当前 Profile/扩展宿主的私有 `globalStorage` 跨关闭文档和 VS Code 重启恢复；它不写工作区、不随 Settings Sync 同步，也不保存论文全文。只有完整源码 UTF-16 长度与 SHA-256 和快照完全一致时才按原 offset 逐条复核 `original` 与 editable prose；外部改动、hash/长度不匹配或单条验证失败会 fail closed 丢弃并要求重检，不跨源搜索相同短语。单文档最多 2048 条、单记录 2 MiB，每 Profile 最多 256 个文档记录和 32 MiB；pending、请求状态与本次会话忽略不持久化。详细格式和清除语义见 [[AI 写作助手|AI-Writing#本机问题恢复与存储边界]]。
+
+## TeXLeaf · 可视化编辑器
+
+| 设置 | 默认值 | 作用 |
+| --- | --- | --- |
+| `texleaf.project.rootFile` | `""` | 可选的工作区文件夹相对主 TeX 文件，例如 `thesis/main.tex`。留空时按 `% !TEX root`、`documentclass` 和唯一反向 include 保守识别；显式值无效时不会继续猜测其他根 |
+| `texleaf.visualEditor.defaultMode` | `"visual"` | `.tex` 默认使用 `visual` 可视化编辑器或 `source` 源码编辑器；只修改当前用户/Profile 的 `.tex` 编辑器关联 |
+| `texleaf.visualEditor.providerCompletions` | `true` | 在可视化和同标签页源码模式中桥接 TeXLeaf、LaTeX Workshop 等 VS Code Completion Provider 的安全普通候选与常见 Snippet |
+| `texleaf.visualEditor.latexWorkshopCompatibility` | `true` | 保存、编译、查看 PDF 和 SyncTeX 时复用 LaTeX Workshop 的公开命令与当前根文件，不要求切到原生编辑器 |
+
+`texleaf.project.rootFile`、`providerCompletions` 和 `latexWorkshopCompatibility` 使用 `resource` scope；`defaultMode` 使用 `application` scope。旧测试配置中可能残留 `texleaf.visualEditor.renderFormulas`，该设置已经退役并被忽略：可视化模式始终渲染能够安全解析的公式，需要完整源码时使用工具栏“源码”或把 `defaultMode` 设为 `source`。
+
+编辑器模式、根文件判定、环境展开、逻辑行导航和 LaTeX Workshop 协作见 [[可视化编辑器|Visual-Editor]]。
 
 ## TeXLeaf · 预览
 
@@ -247,11 +263,22 @@ TeXLeaf 不能选择性删除另一扩展的候选；不要设置 `editor.sugges
 | TeXLeaf: 清除当前 AI 服务商 API Key | `texleaf.aiWriting.clearApiKey` |
 | TeXLeaf: AI 检查当前段落或选区 | `texleaf.aiWriting.reviewParagraph` |
 | TeXLeaf: AI 检查当前文档 | `texleaf.aiWriting.reviewDocument` |
-| TeXLeaf: 显示 AI 写作问题列表 | `texleaf.aiWriting.showIssues` |
+| TeXLeaf: 在“问题”面板显示 AI 写作问题 | `texleaf.aiWriting.showIssues` |
 | TeXLeaf: 应用当前全部 AI 建议 | `texleaf.aiWriting.applyAll` |
 | TeXLeaf: AI 改写选区或当前句 | `texleaf.aiWriting.rewriteSelection` |
 | TeXLeaf: 触发 AI 行内补全 | `texleaf.aiWriting.triggerCompletion` |
 | TeXLeaf: 清除 AI 写作问题 | `texleaf.aiWriting.clearDiagnostics` |
+
+### 可视化编辑器
+
+| 命令面板名称 | Command ID |
+| --- | --- |
+| TeXLeaf: 使用可视化编辑器打开 | `texleaf.visualEditor.open` |
+| TeXLeaf: 切换到 LaTeX 源码编辑器 | `texleaf.visualEditor.openSource` |
+| TeXLeaf: 使用 LaTeX Workshop 编译 | `texleaf.visualEditor.build` |
+| TeXLeaf: 使用 LaTeX Workshop 查看 PDF | `texleaf.visualEditor.viewPdf` |
+| TeXLeaf: 从可视化光标定位到 PDF | `texleaf.visualEditor.synctex` |
+| TeXLeaf: 返回引用跳转前的位置 | `texleaf.visualEditor.navigateBack` |
 
 ### 预览
 

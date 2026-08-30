@@ -2,7 +2,7 @@
 
 TeXLeaf `1.0.0` 的“片段”部分包括：
 
-- 当前 VS Code Profile 内的 212 条默认 Snippet；
+- 当前 VS Code Profile 内的 223 条默认 Snippet；
 - 四个可编辑的整篇 TeX 模板；
 - 自动分数、括号放大、括号高亮和跳出；
 - matrix/align 的 Tab、Enter、Shift+Enter 操作；
@@ -50,7 +50,15 @@ Suggest 可见时，`Tab` 会先遵守精确 TeXLeaf trigger 的既有兜底。�
 
 ### 自动放大括号后的光标与 Tabout
 
-0.8.11 对没有显式 tabstop 的普通片段保留“在括号内继续输入”的意图：如果 `(sum)` 的 `sum` 展开为 `\sum` 并触发整对括号自动放大，结果是 `\left(\sum|\right)`，而不是把光标放到 `\right)` 之后。可以继续输入 `+`、上下标或被求和项；当当前位置没有精确手动片段 trigger 时，按一次 `Tab` 即可执行 Tabout。片段已声明 tabstop 时不会额外合成 `$0`，仍按原片段占位符顺序导航。注意，刚好停在 `\sum` 后直接按 `Tab` 时，既有的精确 `sum`-limits 手动片段优先展开，这是原有设计，不属于 Tabout 失败。
+0.8.11 对没有显式 tabstop 的普通片段保留“在括号内继续输入”的意图：如果 `(sum)` 的 `sum` 展开为 `\sum` 并触发整对括号自动放大，结果是 `\left(\sum|\right)`，而不是把光标放到 `\right)` 之后。可以继续输入 `+`、上下标或被求和项；当当前位置没有精确手动片段 trigger 时，按一次 `Tab` 即可执行 Tabout。1.0.0 还会在同一数学范围、TeX 花括号作用域和对齐单元内，把本次高结构插入所处的全部合格祖先括号一次级联放大：`(1-(//))` 直接得到 `\left(1-\left(\frac{}{}\right)\right)`。已有尺寸修饰、注释、`\verb`、畸形交叉与行列边界都按保守规则处理。片段已声明 tabstop 时不会额外合成 `$0`，仍按原片段占位符顺序导航。注意，刚好停在 `\sum` 后直接按 `Tab` 时，既有的精确 `sum`-limits 手动片段优先展开，这是原有设计，不属于 Tabout 失败。
+
+### 自动分式与关系运算符边界
+
+启用 `texleaf.autoFraction` 后，在数学区域输入单个 `/` 会先保留字面斜杠；出现首个有效分母字符后，TeXLeaf 才把左侧当前局部表达式转换为 `texleaf.autoFractionCommand`。例如 `1/` 暂时不变，继续输入 `2` 得到 `\frac{1}{2}`。
+
+向左扫描分子时，关系运算符与 `=` 一样是硬边界。`<`、`>`、`<=`、`>=` 以及 LaTeX 的 `\le`、`\leq`、`\ge`、`\geq` 不会进入分子：`<1/2` 得到 `<\frac{1}{2}`，`a\leq1/2` 得到 `a\leq\frac{1}{2}`。扫描还尊重括号、TeX 参数、注释和 align cell 边界；无法证明局部范围安全时保留用户输入，不猜一个更长分子。
+
+输入第二个 `/` 仍优先触发显式 `//` Snippet，展开为带分子、分母和最终 tabstop 的 `\frac{@0}{@1}@2`。因此自动分式与 `//` 是两条互补路径，不会互相截断。
 
 ### 定理类环境
 
@@ -233,13 +241,13 @@ TeXLeaf 会把有效、已保存且序列化 envelope 不超过 256 KiB 的内�
 
 在 `texleaf.matrixEnvironments` 中的环境：
 
-- `Tab`：先处理活动 snippet tabstop，再越过当前单元格内的右侧闭合符；没有局部 Tabout 目标时才插入下一列 ` & `；
-- `Enter`：块级环境插入 `\\`、换行并保持缩进；行内 matrix 使用不换行形式；
-- `Shift+Enter`：跳到当前数学环境之后。
+- `Tab`：先处理活动 snippet tabstop，再越过当前单元格内真正包围光标、与最内层 opener 配对的闭合符；没有局部 Tabout 目标时才插入下一列 ` & `。它不负责跳出块环境；
+- `Enter`：块级环境插入 `\\`、换行并保持缩进；行内 matrix 使用不换行形式。它不负责跳出环境；
+- `Shift+Enter`：跳到当前数学环境之后，并按外层环境恢复目标空白行的缩进。
 
 `texleaf.matrixShortcuts` 还控制安全的 `\left...\right...` 跨行 Enter。在 equation、align、aligned、gather、multline、flalign、split 等可换行环境中，若光标位于唯一、顶层、可确定配对内：
 
-自动放大括号不会把未转义的 `&`、`\\`、`\cr`、`\crcr` 或 `\tabularnewline` 两侧的普通括号配成跨单元格/跨行 `\left...\right`。Tabout 使用同一边界，允许跳过边界前的局部闭合符，但绝不会继续扫描到下一单元格或下一行。例如在分母中输入 `nsr` 得到 `\frac{1}{n^{2}|}` 后，第一次 `Tab` 越过分母 `}`，下一次没有局部闭合符时才执行 Matrix 插列。
+自动放大括号不会把未转义的 `&`、`\\`、`\cr`、`\crcr` 或 `\tabularnewline` 两侧的普通括号配成跨单元格/跨行 `\left...\right`。Tabout 使用同一边界，并先从光标左侧建立严格的定界符栈；只有当前 cell 中已经存在尚未闭合的 opener，才会寻找与它配对的 closer，绝不会认领右侧未来命令参数中的无关 `}`，也不会扫描到下一单元格或下一行。例如在分母中输入 `nsr` 得到 `\frac{1}{n^{2}|}` 后，第一次 `Tab` 越过分母 `}`，下一次没有局部目标时才执行 Matrix 插列；在 cell 开头且后文只有 `\Phi_{1,2}` 等参数时则直接插列。
 
 ```tex
 \left(a+b\right)
@@ -256,7 +264,7 @@ TeXLeaf 会把有效、已保存且序列化 envelope 不超过 256 KiB 的内�
 
 ## 迁移与恢复默认
 
-工厂库当前有 212 条规则、`defaultsRevision: 3`：
+工厂库当前有 223 条规则、`defaultsRevision: 3`：
 
 - revision 2 把未修改的 `mode.inline` 从 `mk` 窄迁移为 `lm`，并补齐定理环境；
 - revision 3 只把仍与旧出厂记录一致的 13 个定理规则改为带反斜杠的自动 trigger，例如 `thm` → `\thm`、`def` → `\dfn`；

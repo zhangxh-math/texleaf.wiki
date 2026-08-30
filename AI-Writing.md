@@ -10,10 +10,10 @@ TeXLeaf `1.0.0` 提供一套**可选、默认关闭**的 AI 写作工作流，�
 
 - 停止键入后，优先自动局部检查本次改动的正文句子，并保留其他仍有效的问题；
 - 手动检查当前选区、当前段落或整篇 `.tex` 文档；
-- 用编辑器装饰线标出问题范围，不发布原生 Diagnostic，也不重复进入 **Problems**；
+- 用编辑器装饰线标出问题范围，并把经过本地校验的建议以 source `TeXLeaf AI` 发布到 VS Code 原生 **Problems**；
 - 在 TeXLeaf 专用 Hover 中显示问题类别、简要说明、解释、替换预览和“应用这条建议”链接；
-- 在 TeXLeaf 活动栏的“AI 写作问题”列表中集中显示检查状态、建议与安全忽略摘要；点击条目会以主题自适应背景和轮廓突出对应正文，其他问题仍保留下划线；
-- 通过 Hover 的“应用这条建议”、灯泡 **Quick Fix** 或问题树应用单条建议，或在本次扩展宿主会话中忽略它；
+- 点击 Problems 中的 AI 条目，打开正确物理文档、定位准确行列并在编辑器中显示建议卡；
+- 通过建议卡、Hover 的“应用这条建议”或灯泡 **Quick Fix** 应用单条建议，或在本次扩展宿主会话中忽略它；
 - 改写连续的纯正文选区；没有选区时，可改写光标所在的安全正文句子；
 - 提供词语或句子的 VS Code 原生行内补全，也可以从 Command Palette 手动触发；
 - 在设置变化、继续编辑、关闭功能或清除 Key 时取消不再有效的请求，并拒绝把过期结果应用到新版本文档。
@@ -191,40 +191,37 @@ DeepSeek JSON 模式有一条受限恢复路径：只有响应正文为空或 JS
 
 这些子码由 TeXLeaf 本地生成，只说明失败类别；它们不包含服务端原始 message 或论文内容。
 
-### 装饰线、专用 Hover 与 Quick Fix
+### 原生 Problems、装饰线与建议卡
 
-可安全映射的问题由 TeXLeaf 编辑器装饰线标出。装饰线本身不携带原生 Diagnostic 消息或严重性；鼠标悬停时由 TeXLeaf 自己的 HoverProvider 只显示一份类别、中文 message/explanation、替换预览和“应用这条建议”，活动栏问题树则保留模型建议的真实严重性。Hover 的命令信任范围只包含 TeXLeaf 白名单中的内部应用命令；AI 返回的 message、explanation、original 与 replacement 都只是转义后的不受信任文字，不能构造或运行命令。建议仍应由作者审阅。
+可安全映射的问题由独立 `DiagnosticCollection` 发布到 **View → Problems**，source 固定为 `TeXLeaf AI`。Diagnostic 使用模型建议经本地规范化后的严重性和精确 UTF-16 范围；原有检查队列、增量失效、stable lineage ID、应用/忽略和持久化状态并没有因 UI 迁移而重排或复制。TeXLeaf 已移除自建的“文档问题”/“AI 写作问题”侧栏，活动栏只保留片段库。
 
-自 0.8.7 起，TeXLeaf 不把 AI 问题发布到 VS Code DiagnosticCollection，因此这些 AI 项不会出现在 **View → Problems**，也不会先出现一份原生诊断 Hover、再叠加 TeXLeaf Hover。TeXLeaf 不包含音频文件，也不会主动播放检查音效；由于没有 AI Error/Warning marker，检查完成或点击问题也不会由 TeXLeaf 引入对应的 accessibility signal。其他扩展或 VS Code 自身提示仍由用户的全局辅助功能设置控制。
+点击 Problems 条目时，TeXLeaf 会：
 
-### Quick Fix 与忽略
+1. 打开该问题所属的真实 `.tex` 文档，而不是把当前活动文档误当成目标；
+2. 把原生选择定位到 Diagnostic 的准确行列；
+3. 若目标正在可视化编辑器中打开，把位置桥接到对应 CodeMirror 逻辑范围并滚动到可见；
+4. 显示包含类别、中文 message/explanation、当前原文、replacement 和应用/忽略操作的建议卡。
 
-把光标放到波浪线上，可以点击 Hover 的“应用这条建议”，也可以使用灯泡或 **Quick Fix**：
+编辑器中仍保留轻量装饰线和 TeXLeaf 专用 Hover。Hover、建议卡和灯泡 **Quick Fix** 都引用同一个安全问题 ID；AI 返回的 message、explanation、original 与 replacement 始终按转义后的不受信任文字显示，不能构造或运行命令。LaTeX Workshop 的编译 Diagnostic 同样出现在 Problems，但 source 和生命周期由 LaTeX Workshop 自己维护；TeXLeaf 不复制、不解释或加入 AI 队列。
 
-- 选择替换/删除建议时，无论入口来自 Hover、灯泡还是问题树，TeXLeaf 都会在后端再次确认当前文档版本、问题身份、范围、exact `original` 与 editable prose；
-- 单条或批量 WorkspaceEdit 成功后，对应问题会立即从装饰线、Hover、列表与本机缓存中消费，不依赖稍后到达的文档变更回调；
-- 已经证明未受当前编辑影响、只是因前方文字增删而安全平移的问题会保留稳定 lineage ID；刷新前已经显示的树节点或 Quick Fix 仍可解析到当前范围，并在 exact `original` 等校验通过后应用；
-- 选择“本次会话忽略此建议”只影响当前扩展宿主会话；
-- 运行 **TeXLeaf: 清除 AI 写作问题** 会持久清除当前问题标记，不修改文档；既有命令 ID 仍为 `texleaf.aiWriting.clearDiagnostics`；
-- 真正已经失效的旧节点不会被强行应用；TeXLeaf 会刷新问题树、装饰线与状态，并只在状态栏短暂显示“问题列表已更新；旧建议已失效”，不弹出误导性信息通知，也不播放音效。
+TeXLeaf 不包含或主动播放音频。不过 AI 已经是原生 Diagnostic，因此 VS Code 可能按照用户自己的辅助功能、声音提示和严重性设置进行播报；这是原生 Problems 行为。
 
-Windows 的微软拼音在**中文模式**下会优先把 `Ctrl+.` 用于切换中文/英文标点，所以这个组合键可能根本没有送到 VS Code；此时 Hover 已经出现但按 `Ctrl+.` 没反应，不表示 TeXLeaf 的 Code Action Provider 返回了空结果。可以按 `Shift` 把输入法切到英文模式后再按 `Ctrl+.`，也可以从 `F1` / Command Palette 或右键菜单运行“快速修复...”、点击灯泡，或者直接点击 Hover 的“应用这条建议”。TeXLeaf 0.8.9 没有新增或接管其他系统级快捷键。
+### Quick Fix、忽略与批量应用
 
-### 活动栏“AI 写作问题”列表
+把光标放到波浪线上，可以点击 Hover/建议卡的“应用这条建议”，也可以使用灯泡或 **Quick Fix**：
 
-点击活动栏中的 TeXLeaf 图标，再展开“AI 写作问题”，可以集中审阅当前活动 `.tex` 文档。状态栏的 TeXLeaf AI 项或命令 **TeXLeaf: 显示 AI 写作问题列表** 也会打开该视图。列表会明确显示正在检查、已调度、多少个改动句子等待局部复检、AI 未开启、不支持当前编辑器或没有可审阅问题等状态；pending 状态同时说明其他问题仍保留，标题徽标与视图说明会同步当前问题数和检查状态。
+- 无论入口来自建议卡、Hover 还是灯泡，TeXLeaf 都会在后端再次确认当前文档版本、问题身份、范围、exact `original` 与 editable prose；
+- 单条或批量 WorkspaceEdit 成功后，对应问题会立即从 DiagnosticCollection、装饰线、Hover、建议卡和本机缓存中消费，不依赖稍后到达的文档变更回调；
+- 已证明未受当前编辑影响、只是因前方文字增删而安全平移的问题会保留 stable lineage ID；已有 Quick Fix 仍可解析到当前范围，并在重新校验后应用；
+- “本次会话忽略此建议”只影响当前扩展宿主会话；
+- **TeXLeaf: 清除 AI 写作问题** 会持久清除当前问题，不修改文档；
+- 真正失效的旧入口不会被强行应用；TeXLeaf 刷新 Problems、装饰线与状态，并只显示短状态栏提示。
 
-每条建议显示：
+**TeXLeaf: 在“问题”面板显示 AI 写作问题** 会打开原生 Problems；状态栏 `TeXLeaf AI · N` 显示当前问题数或检查状态。运行 **TeXLeaf: 应用当前全部 AI 建议** 会先显示模态确认：确认前捕获 stable ID，确认后从最新安全状态逐条重新解析，再验证文档版本、范围、原文和重叠。正文版本已变、任一捕获问题已移除/失效/无法唯一解析，或任一安全校验失败时整批停止，不进行部分冒险修改；确认后才出现的其他问题不属于该批次。
 
-- 源码行号、问题类别和真实严重性；
-- `原文 → 替换`；
-- 简要诊断与模型解释。
+“发现 42 个可审阅问题；另安全忽略 20 条”是 fail-closed 汇总：42 条已进入 Problems，20 条因重复、重叠、字段无效、找不到原文或无法唯一定位而丢弃。这不是 Key、余额或认证错误，被忽略的候选不会修改原文，通知和 Output 也不会暴露它们的论文文字。
 
-点击条目会把对应源码范围滚动到可见区域，并给当前问题叠加主题自适应背景与轮廓；其他问题仍保留原有下划线。这个选中高亮不移动编辑器主光标、不夺走问题列表焦点，也不发布原生 Diagnostic 或触发对应音效。安全平移的问题保留稳定 issue lineage，因此只在它前方发生无关编辑时，高亮会跟随当前范围；该问题被应用、忽略、清除或判定失效，或者 AI 被关闭后，高亮会自动移除。使用上下文菜单可以应用单条建议或在本次会话忽略它。视图工具栏还能重新检查当前文档、清除问题和切换 AI。模型提供的 message、explanation、original 与 replacement 都按不受信任文本处理，不会被当作可执行 Markdown 命令。
-
-运行 **TeXLeaf: 应用当前全部 AI 建议**，或使用视图工具栏的“应用全部”，会先显示模态确认。确认前 TeXLeaf 保存当前安全问题的稳定 ID；确认后从最新状态逐条重新解析它们，再验证文档版本、每条范围、当前原文和建议之间的重叠。仅创建了内容等价的新 state 对象不会让操作误失败；正文版本已变、任一捕获问题已移除/失效/无法唯一解析，或者范围、原文或重叠校验失败时仍会整批停止，不进行部分冒险修改。确认后才出现、未被确认的其他建议不属于这一批。
-
-视图中的“安全忽略 N 条无法可靠定位的建议”是 fail-closed 汇总。例如通知显示“42 条可审阅，另安全忽略 20 条”，表示模型候选中 42 条完成了精确、无歧义的本地映射，20 条因完全重复、范围重叠、字段无效、找不到原文或无法唯一定位而丢弃。这**不是** API Key、余额、认证或网络错误；被忽略的候选不会修改原文，摘要也不会暴露被拒绝的论文文字。
+Windows 微软拼音在**中文模式**下可能优先使用 `Ctrl+.` 切换中英文标点，组合键因而没有到达 VS Code。可以按 `Shift` 切到英文输入模式，或从 `F1` / Command Palette、右键菜单、灯泡、Hover 或建议卡进入同一套安全应用路径。
 
 ## 自动检查的调度与近实时边界
 
@@ -346,7 +343,7 @@ AI 写作精确包含 14 个设置，scope 全部是 `application`：只能在�
 | TeXLeaf: 清除当前 AI 服务商 API Key | `texleaf.aiWriting.clearApiKey` | 删除当前目标的 Key、取消请求并持久清除问题 |
 | TeXLeaf: AI 检查当前段落或选区 | `texleaf.aiWriting.reviewParagraph` | 手动检查选区或当前正文段落 |
 | TeXLeaf: AI 检查当前文档 | `texleaf.aiWriting.reviewDocument` | 按限制分段检查当前 `.tex` |
-| TeXLeaf: 显示 AI 写作问题列表 | `texleaf.aiWriting.showIssues` | 打开活动栏列表，查看当前文档状态、建议与安全忽略摘要 |
+| TeXLeaf: 在“问题”面板显示 AI 写作问题 | `texleaf.aiWriting.showIssues` | 打开 VS Code 原生 Problems，并聚焦当前可见的 `TeXLeaf AI` 建议 |
 | TeXLeaf: 应用当前全部 AI 建议 | `texleaf.aiWriting.applyAll` | 经确认和整批重新校验后应用当前全部有效建议 |
 | TeXLeaf: AI 改写选区或当前句 | `texleaf.aiWriting.rewriteSelection` | 安全改写连续纯正文 |
 | TeXLeaf: 触发 AI 行内补全 | `texleaf.aiWriting.triggerCompletion` | 触发 VS Code 原生 Inline Suggest |
@@ -387,7 +384,7 @@ API 费用通常与输入/输出 token、所选模型及服务端当时的计费
 ### 本机问题恢复与存储边界
 
 - API Key 按每个规范化 DeepSeek/OpenAI Base URL 分别存在当前扩展环境的 SecretStorage；TeXLeaf 不把 Key 写入普通设置、问题缓存或 Snippet 同步数据。默认 DeepSeek 官方目标继续兼容旧 `v1` 记录，自定义 DeepSeek 目标绝不复用它。全部 14 个 application 级普通设置可以随 Settings Sync，而 Key 与 consent 不会随其跨设备同步；工作区配置不能覆盖 AI 设置。
-- 已通过安全校验的问题会以版本化 JSON 记录写入当前 VS Code Profile/扩展宿主私有的 `globalStorageUri/ai-writing-issues-v1/`。这样关闭文档或重启 VS Code 后可以恢复问题树、装饰线、专用 Hover 与 Quick Fix。
+- 已通过安全校验的问题会以版本化 JSON 记录写入当前 VS Code Profile/扩展宿主私有的 `globalStorageUri/ai-writing-issues-v1/`。这样关闭文档或重启 VS Code 后可以恢复原生 Problems Diagnostic、装饰线、专用 Hover 与 Quick Fix。
 - 问题缓存不写入工作区，不注册 Settings Sync，也不保存论文全文。每条记录包含文档 URI、全文 UTF-16 长度与 SHA-256、文档版本、保存时间，以及应用建议所必需的单条 ID/fingerprint、offset、短 `original` 锚点、replacement、中文 message/explanation、类别与严重性。URI 会先哈希成缓存文件名，但记录内部仍含 URI，因此缓存属于本机隐私数据，不应公开上传。
 - 只有当前完整源文的 UTF-16 长度与 SHA-256 都和快照完全一致时，恢复才按原 offset 逐条验证 `original`、editable prose 与截短 replacement。源文被离线/外部修改、hash/长度不匹配时会安全丢弃缓存并要求重新检查，不跨源搜索相同短语；即使全文一致，单条范围、原文、可编辑区失效，或 `replacement` 已经由该范围与紧邻上下文完整存在，也会丢弃该条。因此旧精确 source-hash 缓存不能让已经成立的词尾建议复活。
 - 单文档最多保存/显示 2048 条问题，单个 JSON 记录最多 2 MiB；每个 Profile 最多保留 256 个文档记录且总量最多 32 MiB，超限时按最近修改时间清理旧记录。写入以 750 毫秒防抖，并采用同目录临时文件后 rename；这是 Profile-local 的 best-effort 原子快照，不宣称提供跨窗口事务或强 CAS。扩展停用时会等待已排队快照尽力 flush。
@@ -437,13 +434,13 @@ API 费用通常与输入/输出 token、所选模型及服务端当时的计费
 
 ### 空白、无效 JSON 或输出截断
 
-原文不会因此被自动修改。DeepSeek 仅对空内容或 JSON 语法无效自动重试一次；第二次仍失败即停止，schema/范围等安全错误不会自动重试。它只会剥离一个完整包住全部响应的单层 `json` fence，其他说明文字、多个/嵌套/不完整 fence 都会被拒绝。反复发生时缩小选区、使用较短段落或稍后重试。结构化响应仍会经过严格字段、长度、offset 与原文检查；单条坏建议被静默丢弃时，独立有效项仍可进入装饰线、专用 Hover 和问题树，Output 只报告丢弃数量和安全子码，不包含原始响应正文。
+原文不会因此被自动修改。DeepSeek 仅对空内容或 JSON 语法无效自动重试一次；第二次仍失败即停止，schema/范围等安全错误不会自动重试。它只会剥离一个完整包住全部响应的单层 `json` fence，其他说明文字、多个/嵌套/不完整 fence 都会被拒绝。反复发生时缩小选区、使用较短段落或稍后重试。结构化响应仍会经过严格字段、长度、offset 与原文检查；单条坏建议被静默丢弃时，独立有效项仍可进入 Problems、装饰线、专用 Hover 和 Quick Fix，Output 只报告丢弃数量和安全子码，不包含原始响应正文。
 
 ### “42 条可审阅，另安全忽略 20 条”
 
-这表示 API 已返回候选，TeXLeaf 成功把其中 42 条精确映射到当前原文，并按 fail-closed 规则丢弃了 20 条重复、重叠、字段不安全或无法唯一定位的候选。它不表示 Key 无效、余额不足或请求认证失败，也不需要因此重设 Key 或充值。被忽略的候选从未进入可应用集合，原文没有被它们修改；可以在活动栏“AI 写作问题”中查看可审阅项和不含正文的拒绝摘要。
+这表示 API 已返回候选，TeXLeaf 成功把其中 42 条精确映射到当前原文，并按 fail-closed 规则丢弃了 20 条重复、重叠、字段不安全或无法唯一定位的候选。它不表示 Key 无效、余额不足或请求认证失败，也不需要因此重设 Key 或充值。被忽略的候选从未进入可应用集合，原文没有被它们修改；可审阅项位于原生 Problems，安全拒绝数量会在状态/通知与不含正文的 Output 摘要中说明。
 
-### 没有装饰线、Hover 或问题树条目
+### Problems 中没有 `TeXLeaf AI`、装饰线或 Hover
 
 依次检查：
 
@@ -456,7 +453,7 @@ API 费用通常与输入/输出 token、所选模型及服务端当时的计费
 7. **Output → TeXLeaf** 是否报告认证、余额、限流、超时或响应错误；
 8. 模型也可能判断当前文本没有需要安全映射的问题。
 
-AI 问题不进入 **Problems** 是当前 1.0.0 的设计边界，不是检查失败；请查看 TeXLeaf 活动栏“AI 写作问题”和编辑器中的装饰线。若公式附近误报“缺少宾语”，确认已升级到 0.8.11 或更高版本并 Reload Window；请求中应只出现等长的 `⟦INLINE_FORMULA⟧` / `⟦DISPLAYED_FORMULA⟧` 一类语义占位，不能出现公式源码。
+成功校验的 AI 问题应进入 **Problems**，source 为 `TeXLeaf AI`。可运行 **TeXLeaf: 在“问题”面板显示 AI 写作问题**，清空 Problems 过滤器，并确认没有隐藏 Warning/Information 严重性。若公式附近误报“缺少宾语”，请求中应只出现等长的 `⟦INLINE_FORMULA⟧` / `⟦DISPLAYED_FORMULA⟧` 一类语义占位，不能出现公式源码。
 
 ### 改写被拒绝
 
@@ -480,7 +477,7 @@ AI 问题不进入 **Problems** 是当前 1.0.0 的设计边界，不是检查�
 1. 保持默认关闭，输入正文并等待，确认没有 AI 问题标记或任何 AI Provider 请求迹象；检查 14 个 AI 设置都只允许用户/Profile application 配置，并在工作区/文件夹/`.vscode/settings.json` 尝试注入总开关、Provider、两个 Base URL、模型、防抖和长度上限，确认运行时仍采用全局值。
 2. 在未信任工作区尝试手动命令，确认提示被阻止。
 3. 在 Untitled、`.bib` 和虚拟文档中尝试，确认不会发送。
-4. 分别使用 DeepSeek 官方/测试 Chat Completions endpoint 和 OpenAI 官方/测试 Responses endpoint 的非生产 Key，在 `This result are clear.` 一类明显错误上运行段落检查，查看装饰线、TeXLeaf 专用 Hover、活动栏问题树与 Quick Fix；确认 Hover 显示“应用这条建议”，点击后仍经过后端版本、身份、范围、exact `original` 与 editable prose 校验，并确认 Problems 中没有重复 AI 项。
+4. 分别使用 DeepSeek 官方/测试 Chat Completions endpoint 和 OpenAI 官方/测试 Responses endpoint 的非生产 Key，在 `This result are clear.` 一类明显错误上运行段落检查，查看 source 为 `TeXLeaf AI` 的 Problems 条目、装饰线、专用 Hover 与 Quick Fix；点击 Problems 条目必须打开正确物理文档、定位准确行列并显示建议卡，应用仍经过后端版本、身份、范围、exact `original` 与 editable prose 校验。
 5. 在 `$x^2$`、`\cite{private-key}`、`\label{sec:test}`、URL、注释和 `minted` 中放入可辨识测试字符串，确认它们不成为建议范围。
 6. 测试 `\section{Bad sentence}` 或 `\caption{Bad sentence}`，确认只检查正文参数，不修改外围命令。
 7. 发出请求后立刻继续编辑，确认旧结果不覆盖新文档。
@@ -489,7 +486,7 @@ AI 问题不进入 **Problems** 是当前 1.0.0 的设计边界，不是检查�
 10. 分别测试自动和手动行内补全，再关闭 `inlineCompletions` 确认不再请求。
 11. 降低长度上限，确认超长段落/整篇检查会提示跳过或截断。
 12. 查看 **Output → TeXLeaf**，确认没有 API Key、请求正文或响应正文。
-13. 打开活动栏“AI 写作问题”，核对行号、类别、真实严重性、`原文 → 替换`、简体中文 message/explanation、单条应用/忽略、pending 状态和安全忽略摘要；replacement 必须保持来源正文原语言。点击条目只滚动、不移动主光标。确认 TeXLeaf 不播放音频、不发布原生 Diagnostic、Problems 没有 AI 重复项，专用 Hover 只出现一份且树中真实严重性不变。
+13. 打开原生 Problems，核对 `TeXLeaf AI` 的行号、列号、类别消息与真实严重性；点击后建议卡显示简体中文 message/explanation、`原文 → 替换` 和单条应用/忽略，replacement 保持来源正文原语言。确认 TeXLeaf 没有独立“文档问题”侧栏，编译问题只来自 LaTeX Workshop，专用 Hover 不产生第二条 TeXLeaf Diagnostic。
 14. 分别从 Command Palette 与视图工具栏运行“应用当前全部 AI 建议”，确认先弹出确认；确认前继续编辑时，过期结果不得产生任何修改。
 15. 用 mock/测试服务构造 42 条安全建议和 20 条重复、重叠或歧义候选，确认 UI 显示“42 条可审阅 + 20 条安全忽略”，且不报告 Key/余额错误、不自动改原文。
 16. 保持默认 900 毫秒，连续键入确认旧请求取消且不会每键联网；验证无 pending 时光标导航可选择附近句子，同版本同句子不会重复，每批不超过 8 句、每版本不超过 64 个不同句子。

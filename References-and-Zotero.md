@@ -83,6 +83,19 @@ TeXLeaf 1.0.0 的可搜索字段严格是：
 
 如果输入查询、退格删回空分段，再继续输入，TeXLeaf 会用文档版本和当前分段身份重新触发 Suggest，不要求把光标先移出大括号。
 
+## 可视化 citation 与引用预览
+
+在 TeXLeaf 可视化编辑器中，已经解析的 citation 显示为作者—年份 chip；缺少作者/年份时退回标题或 citekey。普通单击 chip 会在原位展开准确的 `\cite...{...}` 源码，便于改命令、选项和多个 key；`Ctrl`/`Cmd` + 单击跳到对应 bibliography 条目。带跳转箭头的 chip 统一把箭头放在文字右侧。
+
+生命周期分成两种：
+
+- citation 处于可视化 chip 状态时，鼠标悬停显示标题、作者、期刊/出版物、年份、Citation key、来源文件和收录状态；把鼠标移出 chip 与详情卡区域后，详情卡关闭；
+- 单击后 citation 处于源码编辑状态时，光标完整移出该 cite source range 才重新生成 chip；源码收起时，与它关联的详情卡也必须同时关闭，不能悬空留在正文上。
+
+引用详情来自当前项目的 bibliography/Zotero 快照，不会因为悬停而联网请求 Zotero。普通单击只编辑引用，不触发跳转；需要导航时使用 `Ctrl`/`Cmd` + 单击或右侧箭头。
+
+`\ref` / `\eqref` 也会显示可导航 chip。悬停指向多行 `align` / `gather` 中某个 label 的 `\eqref` 时，预览展示整条公式，但只用背景和描边高亮该 label 所在行；多 label 引用根据当前鼠标指向的 key 决定目标行。完整的根文件判定、跨文件 label 映射与返回导航见 [[可视化编辑器：多文件项目与交叉引用|Visual-Editor#多文件项目与交叉引用]]。
+
 ## bibliography 文件解析
 
 默认文件是：

@@ -92,7 +92,9 @@ VSCode Zotero 提供从本地 Zotero 文献库选择引用，并把相应 Bib(La
 
 ## 许可证与发行组件
 
-灵感来源与真正打进 VSIX 的第三方组件不是同一概念。TeXLeaf 当前随发行包提供的第三方代码、字体资产、版权通知和许可证，以仓库中的 [THIRD_PARTY_NOTICES.md](https://github.com/zhangxh-math/texleaf/blob/main/THIRD_PARTY_NOTICES.md)、`licenses/`、锁文件和最终 VSIX 清单为准。
+灵感来源与真正打进 VSIX 的第三方组件不是同一概念。TeXLeaf `1.0.0` 起的项目主体采用 `GPL-3.0-only`，并通过 GPLv3 第 7(b) 节允许的 `NOTICE` 要求再发行版或修改版保留 TeXLeaf、原作者 `zhangxh-math` 与原项目链接；完整的使用、修改、VSIX 再分发、历史 MIT 版本和署名位置说明见 [[许可证、署名与再分发|License-and-Attribution]]。
+
+TeXLeaf 当前随发行包提供的第三方代码、字体资产、版权通知和许可证，以仓库中的 [THIRD_PARTY_NOTICES.md](https://github.com/zhangxh-math/texleaf/blob/main/THIRD_PARTY_NOTICES.md)、`licenses/`、锁文件和最终 VSIX 清单为准。
 
 本页提到的项目许可证包括 MIT 和 AGPL-3.0 等不同类型。仅仅在功能或产品思路层面受到启发，不等同于把对应源码打进发行包；反过来，如果确实复用了源码，也不能因为写了“受到启发”就省略许可证义务。对来源有疑问时，应优先做源码和发行归档审计，再更新通知。
 
@@ -103,4 +105,5 @@ VSCode Zotero 提供从本地 Zotero 文献库选择引用，并把相应 Bib(La
 - [[Snippet 格式|Snippet-Format]]
 - [[Math Preview|Math-Preview]]
 - [[文献与 Zotero|References-and-Zotero]]
+- [[许可证、署名与再分发|License-and-Attribution]]
 - [[开发与发布|Development-and-Release]]
