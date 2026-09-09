@@ -1,6 +1,6 @@
 # 可视化编辑器
 
-TeXLeaf `1.2.1` 为 `*.tex` 注册正式的 VS Code `CustomTextEditorProvider`。它不是 PDF 编辑器，也不是把 HTML 注入 Monaco 的插件：编辑区由 CodeMirror 6 承载，但所有操作最终仍提交给同一个 VS Code `TextDocument`。
+TeXLeaf `1.2.2` 为 `*.tex` 注册正式的 VS Code `CustomTextEditorProvider`。它不是 PDF 编辑器，也不是把 HTML 注入 Monaco 的插件：编辑区由 CodeMirror 6 承载，但所有操作最终仍提交给同一个 VS Code `TextDocument`。
 
 这意味着可视化编辑器、同标签页源码模式和 VS Code 原生文本编辑器共享：
 
@@ -428,7 +428,7 @@ LaTeX Workshop 10.18 的这些命令依赖 `window.activeTextEditor`。TeXLeaf �
 | `texleaf.visualEditor.previewZoomPercent` | `150`，`50–400` | 增强图形默认缩放（%），立即应用，重置返回该值。 |
 
 
-旧测试配置中可能残留 `texleaf.visualEditor.renderFormulas`。该设置已经退役并被忽略；1.2.1 可视化模式始终显示可安全渲染的公式。需要完整源码时使用工具栏“源码”或将默认模式设为 `source`。
+旧测试配置中可能残留 `texleaf.visualEditor.renderFormulas`。该设置已经退役并被忽略；1.2.2 可视化模式始终显示可安全渲染的公式。需要完整源码时使用工具栏“源码”或将默认模式设为 `source`。
 
 ## 性能与安全模型
 
@@ -444,7 +444,7 @@ LaTeX Workshop 10.18 的这些命令依赖 `window.activeTextEditor`。TeXLeaf �
 
 ### 快速滚动后还有原始公式
 
-先确认安装的是包含快速滚动修复的 1.2.1 构建并 Reload Window。正常行为是停止后最终视口自动补齐；无需再滚一下。若仍复现，请记录文档规模、公式数量、停止位置、是否正在输入，并在 **Output → TeXLeaf** 查找 Worker 超时或公式长度限制。
+先确认安装的是包含快速滚动修复的 1.2.2 构建并 Reload Window。正常行为是停止后最终视口自动补齐；无需再滚一下。若仍复现，请记录文档规模、公式数量、停止位置、是否正在输入，并在 **Output → TeXLeaf** 查找 Worker 超时或公式长度限制。
 
 ### 点击 begin 行仍只出现空白行
 

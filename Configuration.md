@@ -6,7 +6,7 @@
 @ext:zhangxh-math.texleaf
 ```
 
-TeXLeaf `1.2.1` 的 61 个用户可见设置分为五组：
+TeXLeaf `1.2.2` 的 61 个用户可见设置分为五组：
 
 1. **TeXLeaf · 片段**：22 项；
 2. **TeXLeaf · 文献**：9 项；
