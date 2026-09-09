@@ -290,3 +290,7 @@ TeXLeaf 只发往回环地址，bibliography 只允许工作区内相对 `.bib` 
 - [[致谢与联合开发|Acknowledgements-and-Development]]
 - [[开发与发布|Development-and-Release]]
 - [[首页|Home]]
+
+## 导出期间的改动保护
+
+- Zotero 导出期间若文档、项目文献集合或引用设置变化，停止提交并提示重新选择；保留未保存的文献编辑。

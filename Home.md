@@ -1,4 +1,4 @@
-# TeXLeaf 1.2.2 Wiki
+# TeXLeaf 1.2.3 Wiki
 
 TeXLeaf 是面向 VS Code 的可视化 LaTeX 写作扩展。它始终编辑原来的 `.tex` / `.bib`：可视化模式、同标签页源码模式和 VS Code 原生编辑器共享同一份 `TextDocument`、dirty 状态与 Undo/Redo 历史，不生成需要回写的中间文档。
 
@@ -6,7 +6,15 @@ TeXLeaf 不包含 TeX 编译器。编译、PDF 查看、SyncTeX 与编译诊断�
 
 当前 TeXLeaf 是 **LaTeX Workshop 桥接版**：TeXLeaf 的兼容桥复用 LaTeX Workshop 已加载的运行时模块、编译配方和执行器；运行时结构不兼容时回退到公开命令及必要的临时原生编辑器上下文。PDF 查看、SyncTeX 和编译诊断继续由 LaTeX Workshop 提供。后续还将推出 **TeXLeaf-Z**——不再桥接 LaTeX Workshop、提供集成编译工作流的版本；具体范围和发布时间以后续公告为准，敬请期待。
 
-## 1.2.2 更新
+## 1.2.3 更新
+
+- Zotero 导出期间若文档、项目文献集合或引用设置变化，停止提交并提示重新选择；保留未保存的文献编辑。
+- 片段管理器的查找替换与确认弹窗支持 Tab / Shift+Tab 焦点循环，关闭后恢复触发按钮焦点；无效正则通过状态区域提示并禁用应用。
+- quiver 导入保留支持的行列间距与 `cramped`，不能准确保留的值显示转换提示，避免静默丢失。
+
+完整说明见 [[1.2.3 版本说明|Release-1.2.3]]；[下载 VSIX 与 SHA-256](https://github.com/zhangxh-math/texleaf/releases/tag/v1.2.3)。
+
+## 此前 1.2.2 更新
 
 修复文字选区显示、编辑和滚动后的源码按钮定位，以及模式切换时的 quiver 草稿保护。完整说明见 [[1.2.2 版本说明|Release-1.2.2]]；从 [v1.2.2 Release](https://github.com/zhangxh-math/texleaf/releases/tag/v1.2.2) 下载 VSIX 与 SHA-256，核对后使用 VS Code“从 VSIX 安装”。
 

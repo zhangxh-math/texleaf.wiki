@@ -487,3 +487,7 @@ LaTeX Workshop 10.18 的这些命令依赖 `window.activeTextEditor`。TeXLeaf �
 - [[Math Preview|Math-Preview]]
 - [[故障排查|Troubleshooting]]
 - [[开发与发布|Development-and-Release]]
+
+## 交换图导入的布局保留
+
+- quiver 导入保留支持的行列间距与 `cramped`，不能准确保留的值显示转换提示，避免静默丢失。

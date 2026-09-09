@@ -1,8 +1,8 @@
 # 开发与发布
 
-本页说明 TeXLeaf `1.2.2` 的源码结构、验证门禁、跨平台验收和 Marketplace/GitHub Release 流程。贡献代码前请同时阅读 [[片段与模板|Snippets-and-Templates]]、[[AI 写作助手|AI-Writing]]、[[文献与 Zotero|References-and-Zotero]]、[[Math Preview|Math-Preview]] 和 [[致谢与联合开发|Acknowledgements-and-Development]]，避免破坏已经明确的产品边界。
+本页说明 TeXLeaf `1.2.3` 的源码结构、验证门禁、跨平台验收和 Marketplace/GitHub Release 流程。贡献代码前请同时阅读 [[片段与模板|Snippets-and-Templates]]、[[AI 写作助手|AI-Writing]]、[[文献与 Zotero|References-and-Zotero]]、[[Math Preview|Math-Preview]] 和 [[致谢与联合开发|Acknowledgements-and-Development]]，避免破坏已经明确的产品边界。
 
-当前已发布版本见 [[1.2.2 版本说明|Release-1.2.2]]，其中列出实际验证结果与下载入口。以下步骤是维护流程。
+当前已发布版本见 [[1.2.3 版本说明|Release-1.2.3]]，其中列出实际验证结果与下载入口。以下步骤是维护流程。
 
 ## 环境要求
 
@@ -111,7 +111,7 @@ DeepSeek 实现基线以官方 [Create Chat Completion](https://api-docs.deepsee
 
 Worker 与 extension 分别 bundle；VSIX 中不包含 `src/`、`test/` 或 node_modules 散目录。
 
-## 1.2.2 发布验收补充
+## 1.2.3 发布验收补充
 
 以下是发布要求，不是已通过的测试结果。结果应以本次候选提交、隔离宿主报告及最终 VSIX 的实际记录为准。
 
@@ -150,7 +150,7 @@ Worker 与 extension 分别 bundle；VSIX 中不包含 `src/`、`test/` 或 node
 - AI 正文 allowlist/fail-closed 遮罩、公式等长语义占位、UTF-16/code point/UTF-8/CRLF offset 精确重定位、逐条响应校验、DeepSeek/OpenAI 请求契约、`auto`/`English`/`Chinese` 有界语言标签、简体中文说明/原语言 replacement、Base URL/Secret 身份隔离、脱敏安全子码，以及自动检查去重/取消、句子上下文+问题级增量保留、部分成功提交、source `TeXLeaf AI` 的原生 Problems、精确跨编辑器定位、exact-source-only 本机问题恢复与状态栏 pending 模型；
 - Math Preview 扫描、宏、光标、SVG、主题和布局。
 
-测试数量会随版本增加，不应在 Wiki 固定为永久不变的数字；1.2.2 发布候选应以当次 `pnpm test` 的全绿结果为准。
+测试数量会随版本增加，不应在 Wiki 固定为永久不变的数字；1.2.3 发布候选应以当次 `pnpm test` 的全绿结果为准。
 
 ### Bundle smoke
 
@@ -319,18 +319,18 @@ Linux 也应至少在一个常见发行版/桌面会话做安装、片段、引�
 
 ## Release 检查清单
 
-1. 更新 `package.json` 版本为 `1.2.2`，保留历史 CHANGELOG，新增本版记录，并同步 README/CHANGELOG/Wiki/release notes；
+1. 更新 `package.json` 版本为 `1.2.3`，保留历史 CHANGELOG，新增本版记录，并同步 README/CHANGELOG/Wiki/release notes；
 2. 确认 README 按片段、AI 写作、文献、预览四部分描述，并准确说明 AI 默认关闭、DeepSeek Chat Completions/OpenAI Responses、两个独立自定义 Base URL、14 个 application 级设置、按目标隔离凭据、独立计费和隐私边界；
 3. 检查出厂 article 模板使用 `\bibliographystyle{alpha}`，默认 trigger 为 `article-cn` / `article-en`，Beamer 仍为 `beamer-cn` / `beamer-en`；完成一次性旧 factory trigger 迁移的 marker、冲突和不重试验收；
 4. 运行 `pnpm install --frozen-lockfile`（CI/干净环境）；
 5. 运行 `pnpm run release:verify`；
 6. 完成 Windows、macOS、Linux 对应的自动/人工验收；
-7. 运行 `pnpm run package` 生成 `texleaf-1.2.2.vsix`；
+7. 运行 `pnpm run package` 生成 `texleaf-1.2.3.vsix`；
 8. 用 `vsce ls --no-dependencies` 或解包检查 VSIX 清单；
 9. 确认不包含 `src/`、`test/`、`.git/`、node_modules 散目录、旧 VSIX、日志或用户数据；
 10. 在全新隔离 Profile 安装**最终 VSIX**再做一次管理器、AI 默认关闭/无 Key 不联网、citation 和 Math Preview 冒烟；citation 必须覆盖全库本地相关度排序、100 条末端截断、继续输入重算、逐键不请求 Zotero，以及同/异 DOI、受约束 ISBN 与重复 citation key 整组隐藏；
 11. 记录文件大小和 SHA-256；
-12. 提交可审阅的源码变更，创建签名/普通 tag `v1.2.2`；
+12. 提交可审阅的源码变更，创建签名/普通 tag `v1.2.3`；
 13. 推送源码分支和 tag；
 14. 创建 GitHub Release，把 VSIX 作为 Release asset 上传；
 15. 下载 Release 资产复核哈希和安装。
@@ -351,18 +351,18 @@ out/
 
 - Git commit：TypeScript、package/lockfile、模板、测试、README、许可证；
 - Git tag：对应可复现版本；
-- GitHub Release：`texleaf-1.2.2.vsix`、release notes，可选哈希；
+- GitHub Release：`texleaf-1.2.3.vsix`、release notes，可选哈希；
 - 不把 VSIX 通过 Git LFS 或普通 Git 放进源码历史；
 - 不把本地 `dist/` 当作源码提交。
 
 示例（确认仓库、tag 和权限后执行）：
 
 ```bash
-git tag v1.2.2
+git tag v1.2.3
 git push origin main
-git push origin v1.2.2
-gh release create v1.2.2 texleaf-1.2.2.vsix \
-  --title "TeXLeaf 1.2.2" \
+git push origin v1.2.3
+gh release create v1.2.3 texleaf-1.2.3.vsix \
+  --title "TeXLeaf 1.2.3" \
   --generate-notes
 ```
 
@@ -385,7 +385,7 @@ git clone https://github.com/zhangxh-math/texleaf.wiki.git texleaf.wiki
 # 将 .wiki-publish/*.md 放入 texleaf.wiki/
 cd texleaf.wiki
 git add Home.md _Sidebar.md *.md
-git commit -m "Document TeXLeaf 1.2.2"
+git commit -m "Document TeXLeaf 1.2.3"
 git push origin master
 ```
 
@@ -416,3 +416,7 @@ git push origin master
 - [[Math Preview|Math-Preview]]
 - [[配置参考|Configuration]]
 - [[故障排查|Troubleshooting]]
+
+## 发布提交的三平台门禁
+
+Windows、macOS、Linux CI 均安装锁定依赖并运行 check、test、compile、test:bundle；三个任务全部通过后才发布 Release。

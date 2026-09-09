@@ -293,3 +293,7 @@ Marketplace 首发把扩展身份从 `local-lab.texleaf` 调整为 `zhangxh-math
 - 查看片段灵感与联合开发说明：[[致谢与联合开发|Acknowledgements-and-Development]]
 - 片段未展开或管理器保存失败：[[故障排查|Troubleshooting]]
 - 返回：[[首页|Home]]
+
+## 查找替换的键盘操作
+
+- 片段管理器的查找替换与确认弹窗支持 Tab / Shift+Tab 焦点循环，关闭后恢复触发按钮焦点；无效正则通过状态区域提示并禁用应用。

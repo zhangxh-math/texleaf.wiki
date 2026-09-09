@@ -1,8 +1,9 @@
-## TeXLeaf 1.2.2
+## TeXLeaf 1.2.3
 
 **开始**
 
 - [[首页|Home]]
+- [[1.2.3 版本说明|Release-1.2.3]]
 - [[1.2.2 版本说明|Release-1.2.2]]
 - [[完整使用手册|User-Guide]]
 - [[可视化编辑器|Visual-Editor]]
