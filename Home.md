@@ -4,7 +4,7 @@ TeXLeaf 是面向 VS Code 的可视化 LaTeX 写作扩展。它始终编辑原�
 
 TeXLeaf 不包含 TeX 编译器。编译、PDF 查看、SyncTeX 与编译诊断交给 [LaTeX Workshop](https://github.com/James-Yu/LaTeX-Workshop)；TeXLeaf 专注于可视化写作、Snippet、公式预览、项目引用、Zotero 和可选 AI 正文检查。
 
-当前 TeXLeaf 是 **LaTeX Workshop 桥接版**：TeXLeaf 的兼容桥复用 LaTeX Workshop 已加载的运行时模块、编译配方和执行器；运行时结构不兼容时回退到公开命令及必要的临时原生编辑器上下文。PDF 查看、SyncTeX 和编译诊断继续由 LaTeX Workshop 提供。后续还将推出 **TeXLeaf-Z**——不再桥接 LaTeX Workshop、提供集成编译工作流的版本；具体范围和发布时间以后续公告为准，敬请期待。
+当前 TeXLeaf 是 **LaTeX Workshop 桥接版**：TeXLeaf 的兼容桥复用 LaTeX Workshop 已加载的运行时模块、编译配方和执行器；运行时结构不兼容时回退到公开命令及必要的临时原生编辑器上下文。PDF 查看、SyncTeX 和编译诊断继续由 LaTeX Workshop 提供。[**TexLeaf-Z**](https://github.com/zhangxh-math/TexLeaf-Z-Client) 已提供独立的集成编译客户端，可按自己的工作流选择使用。
 
 ## 1.2.3 更新
 
