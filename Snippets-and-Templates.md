@@ -1,6 +1,6 @@
 # 片段与模板
 
-TeXLeaf `1.0.0` 的“片段”部分包括：
+TeXLeaf `1.2.1` 的“片段”部分包括：
 
 - 当前 VS Code Profile 内的 223 条默认 Snippet；
 - 四个可编辑的整篇 TeX 模板；

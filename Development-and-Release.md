@@ -1,6 +1,6 @@
 # 开发与发布
 
-本页说明 TeXLeaf `1.0.0` 的源码结构、验证门禁、跨平台验收和 Marketplace/GitHub Release 流程。贡献代码前请同时阅读 [[片段与模板|Snippets-and-Templates]]、[[AI 写作助手|AI-Writing]]、[[文献与 Zotero|References-and-Zotero]]、[[Math Preview|Math-Preview]] 和 [[致谢与联合开发|Acknowledgements-and-Development]]，避免破坏已经明确的产品边界。
+本页说明 TeXLeaf `1.2.1` 的源码结构、验证门禁、跨平台验收和 Marketplace/GitHub Release 流程。贡献代码前请同时阅读 [[片段与模板|Snippets-and-Templates]]、[[AI 写作助手|AI-Writing]]、[[文献与 Zotero|References-and-Zotero]]、[[Math Preview|Math-Preview]] 和 [[致谢与联合开发|Acknowledgements-and-Development]]，避免破坏已经明确的产品边界。
 
 ## 环境要求
 
@@ -27,10 +27,10 @@ pnpm install
 
 | 命令 | 作用 |
 | --- | --- |
-| `pnpm run check` | `tsc -p tsconfig.json --noEmit` 主源码静态检查 |
+| `pnpm run check` | 主扩展与 Webview TypeScript 静态检查 |
 | `pnpm run test:compile` | 编译测试 TypeScript 到 `.test-dist` |
 | `pnpm test` | 运行不启动 VS Code 的核心、Snippet、模板、AI 正文/DeepSeek/OpenAI 客户端、citation、Zotero、Math Preview 单元/集成测试 |
-| `pnpm run compile` | 用 esbuild 生成 `dist/extension.js` 与 `dist/mathPreviewWorker.js` |
+| `pnpm run compile` | 用 esbuild 生成扩展、Webview、Worker 及本地 quiver 等发行资源 |
 | `pnpm run test:bundle` | 检查扩展 bundle 自包含加载和 Math Preview Worker |
 | `pnpm run test:extension-host` | 构建后在隔离 VS Code Profile 运行 Extension Host 回归 |
 | `pnpm run verify` | check + tests + compile + bundle smoke |
@@ -47,12 +47,16 @@ pnpm run package
 
 不要直接调用 `vsce package` 绕过测试门禁后就发布。
 
+## 可视化与编译边界
+
+TeXLeaf 的兼容桥复用 LaTeX Workshop 已加载的运行时模块、编译配方和执行器；运行时结构不兼容时回退到公开命令及必要的临时原生编辑器上下文。PDF 查看、SyncTeX 和编译诊断继续由 LaTeX Workshop 提供。 增强预览的本机 TeX 路径仅负责图形，未迁入 TexLeaf-Z 首页、账号、Git、全文搜索或独立 PDF 工作流。quiver 的固定上游、原许可证及本地补丁见仓库 `vendor/quiver/UPSTREAM.md` 和 `THIRD_PARTY_NOTICES.md`；实际代码入口为 `src/quiver`。
+
 ## 架构概览
 
 ### 入口与配置
 
 - `src/extension.ts`：激活、命令、控制器和生命周期；
-- `src/config.ts`：56 个设置的读取、兼容值、作用域和安全规范化；其中 14 个 AI 设置与 `texleaf.visualEditor.defaultMode` 只读取 application 级用户/Profile 值；
+- `src/config.ts`：61 个设置的读取、兼容值、作用域和安全规范化；其中 14 个 AI 设置与 `texleaf.visualEditor.defaultMode` 只读取 application 级用户/Profile 值；
 - `package.json`：五组 Settings、命令、键位、工作区信任和 language defaults。
 
 ### 片段与模板
@@ -105,6 +109,19 @@ DeepSeek 实现基线以官方 [Create Chat Completion](https://api-docs.deepsee
 
 Worker 与 extension 分别 bundle；VSIX 中不包含 `src/`、`test/` 或 node_modules 散目录。
 
+## 1.2.1 发布验收补充
+
+以下是发布要求，不是已通过的测试结果。结果应以本次候选提交、隔离宿主报告及最终 VSIX 的实际记录为准。
+
+- 在标准/增强模式和深/浅主题中检查 quiver 中文界面、选择/拖动、标签/颜色/箭头样式、放大、应用/一次撤销；未编辑应用与取消保持字节不变。复杂手写导入应提示转换确认；外部改动使保存状态失效，过时应用不得覆盖新文档；主文档补宏包与子文件提示分别验收。
+- 核对 Beamer 局部样式、columns/column 纵向正文、alert、包装宏重定义和换行；通过 LaTeX Workshop 验收编译、PDF 与 SyncTeX，不沿用 TexLeaf-Z 独立 PDF/同步实现的测试结论。
+- 用 `test/latexWorkshopBeamerSync.test.ts` 与真实 Workshop PDF 检查普通帧不跳上一帧、首个 overlay 命中、fragile/direct 与全局 direct 的精确原行、反向帧末回帧头，以及 LF/CRLF 位置一致；文章类文档和不可用组件继续使用原路径。
+- `test/visualPdfAssetPaths.test.ts` 回归可视化 PDF 插图的 PDF.js CMap、标准字体、WASM 和 ICC 资源根 URL：Windows/Linux 路径、空格及中文均保持 URL 与末尾斜杠，文件系统反斜杠不得进入 Webview 资源地址。
+- 真实输入法检查候选输入、替换、删除、取消和继续退格；表格源码与混合单元格检查 Math Preview、空格、工具栏/右键插入及缩进结果落盘。
+- 用含 PDF 子图、渐变、透明度、彩色箭头、空实心节点的夹具检查浅色纸面与原图色彩。默认缩放 150%，测试 50/400 边界、设置立即更新和重置；缩放或主题切换不得重新编译。
+- 回归 1.2.0 模式切换、进度/取消/重试、缓存复用/失效/容量/清理、标题/摘要源码入口、局部宏、脚注、目录/附录、文献标题公式与新鲜构建编号；保留原生编辑器入口、引用导航、Undo/Redo、片段、Zotero 与 AI 原有验收。
+- 检查最终 VSIX 的 `dist/quiver/editor.html`、本地字体/图标、`LICENSE`、`UPSTREAM.md`、`quiver.sty` 和 `KaTeX/LICENSE`，原版权分别为 varkor (2018) 与 Khan Academy and other contributors (2013–2020)；与根 GPL-3.0-only、NOTICE、第三方通知一并保留。断网打开编辑器确认资源本地加载。
+
 ## F5 调试
 
 1. 用 VS Code 打开仓库根目录；
@@ -131,7 +148,7 @@ Worker 与 extension 分别 bundle；VSIX 中不包含 `src/`、`test/` 或 node
 - AI 正文 allowlist/fail-closed 遮罩、公式等长语义占位、UTF-16/code point/UTF-8/CRLF offset 精确重定位、逐条响应校验、DeepSeek/OpenAI 请求契约、`auto`/`English`/`Chinese` 有界语言标签、简体中文说明/原语言 replacement、Base URL/Secret 身份隔离、脱敏安全子码，以及自动检查去重/取消、句子上下文+问题级增量保留、部分成功提交、source `TeXLeaf AI` 的原生 Problems、精确跨编辑器定位、exact-source-only 本机问题恢复与状态栏 pending 模型；
 - Math Preview 扫描、宏、光标、SVG、主题和布局。
 
-测试数量会随版本增加，不应在 Wiki 固定为永久不变的数字；1.0.0 发布候选应以当次 `pnpm test` 的全绿结果为准。
+测试数量会随版本增加，不应在 Wiki 固定为永久不变的数字；1.2.1 发布候选应以当次 `pnpm test` 的全绿结果为准。
 
 ### Bundle smoke
 
@@ -300,18 +317,18 @@ Linux 也应至少在一个常见发行版/桌面会话做安装、片段、引�
 
 ## Release 检查清单
 
-1. 更新 `package.json` 版本为 `1.0.0`，把未发布的 0.8.12 变更并入 1.0.0，并同步 README/CHANGELOG/Wiki/release notes；
+1. 更新 `package.json` 版本为 `1.2.1`，保留历史 CHANGELOG，新增本版记录，并同步 README/CHANGELOG/Wiki/release notes；
 2. 确认 README 按片段、AI 写作、文献、预览四部分描述，并准确说明 AI 默认关闭、DeepSeek Chat Completions/OpenAI Responses、两个独立自定义 Base URL、14 个 application 级设置、按目标隔离凭据、独立计费和隐私边界；
 3. 检查出厂 article 模板使用 `\bibliographystyle{alpha}`，默认 trigger 为 `article-cn` / `article-en`，Beamer 仍为 `beamer-cn` / `beamer-en`；完成一次性旧 factory trigger 迁移的 marker、冲突和不重试验收；
 4. 运行 `pnpm install --frozen-lockfile`（CI/干净环境）；
 5. 运行 `pnpm run release:verify`；
 6. 完成 Windows、macOS、Linux 对应的自动/人工验收；
-7. 运行 `pnpm run package` 生成 `texleaf-1.0.0.vsix`；
+7. 运行 `pnpm run package` 生成 `texleaf-1.2.1.vsix`；
 8. 用 `vsce ls --no-dependencies` 或解包检查 VSIX 清单；
 9. 确认不包含 `src/`、`test/`、`.git/`、node_modules 散目录、旧 VSIX、日志或用户数据；
 10. 在全新隔离 Profile 安装**最终 VSIX**再做一次管理器、AI 默认关闭/无 Key 不联网、citation 和 Math Preview 冒烟；citation 必须覆盖全库本地相关度排序、100 条末端截断、继续输入重算、逐键不请求 Zotero，以及同/异 DOI、受约束 ISBN 与重复 citation key 整组隐藏；
 11. 记录文件大小和 SHA-256；
-12. 提交可审阅的源码变更，创建签名/普通 tag `v1.0.0`；
+12. 提交可审阅的源码变更，创建签名/普通 tag `v1.2.1`；
 13. 推送源码分支和 tag；
 14. 创建 GitHub Release，把 VSIX 作为 Release asset 上传；
 15. 下载 Release 资产复核哈希和安装。
@@ -332,18 +349,18 @@ out/
 
 - Git commit：TypeScript、package/lockfile、模板、测试、README、许可证；
 - Git tag：对应可复现版本；
-- GitHub Release：`texleaf-1.0.0.vsix`、release notes，可选哈希；
+- GitHub Release：`texleaf-1.2.1.vsix`、release notes，可选哈希；
 - 不把 VSIX 通过 Git LFS 或普通 Git 放进源码历史；
 - 不把本地 `dist/` 当作源码提交。
 
 示例（确认仓库、tag 和权限后执行）：
 
 ```bash
-git tag v1.0.0
+git tag v1.2.1
 git push origin main
-git push origin v1.0.0
-gh release create v1.0.0 texleaf-1.0.0.vsix \
-  --title "TeXLeaf 1.0.0" \
+git push origin v1.2.1
+gh release create v1.2.1 texleaf-1.2.1.vsix \
+  --title "TeXLeaf 1.2.1" \
   --generate-notes
 ```
 
@@ -366,7 +383,7 @@ git clone https://github.com/zhangxh-math/texleaf.wiki.git texleaf.wiki
 # 将 .wiki-publish/*.md 放入 texleaf.wiki/
 cd texleaf.wiki
 git add Home.md _Sidebar.md *.md
-git commit -m "Document TeXLeaf 1.0.0"
+git commit -m "Document TeXLeaf 1.2.1"
 git push origin master
 ```
 
@@ -385,7 +402,7 @@ git push origin master
 - 改行为必须同步测试和用户文档；
 - 诊断问题与实现修复分开描述；
 - 对 VS Code 未公开 API 的兼容层明确写出限制和降级；
-- 外部项目只能借鉴公开产品行为，复制代码/资源必须满足许可并记录来源；
+- 引入外部代码或资源须满足其许可证并记录来源、版本和本地修改；quiver 是实际嵌入组件，不能只写交互致谢；
 - 网络、本机端口、文件写入、Webview 和递归删除必须有明确边界。
 
 ## 相关页面

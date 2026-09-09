@@ -98,6 +98,12 @@ TeXLeaf 当前随发行包提供的第三方代码、字体资产、版权通知
 
 本页提到的项目许可证包括 MIT 和 AGPL-3.0 等不同类型。仅仅在功能或产品思路层面受到启发，不等同于把对应源码打进发行包；反过来，如果确实复用了源码，也不能因为写了“受到启发”就省略许可证义务。对来源有疑问时，应优先做源码和发行归档审计，再更新通知。
 
+## 1.2.1 实际嵌入的 quiver 与 KaTeX
+
+这里实际嵌入了 [q.uiver.app](https://q.uiver.app/) / [varkor/quiver](https://github.com/varkor/quiver) 1.7.0 的代码，上游提交为 `2f289ecbae9b7e5a473e04b924750c538ed5c4cf`，原作者版权为 `Copyright (c) 2018 varkor`，使用 MIT License。TeXLeaf 维护本地汉化与集成补丁，并保留 quiver 和 KaTeX 0.18.1 的原许可证；这是实际代码集成，不只是交互参考。
+
+quiver 的原许可证随源码保存在 `vendor/quiver/LICENSE`，发行包保存在 `dist/quiver/LICENSE`；KaTeX 的原许可证分别为 `vendor/quiver/KaTeX/LICENSE` 和 `dist/quiver/KaTeX/LICENSE`，版权为 `Copyright (c) 2013-2020 Khan Academy and other contributors`。固定来源与本地补丁说明同时随 `UPSTREAM.md` 提供。根目录 GPL-3.0-only、NOTICE 合理署名及用户文档输出例外完整保留，第三方原许可证继续适用。
+
 ## 相关页面
 
 - [[首页|Home]]

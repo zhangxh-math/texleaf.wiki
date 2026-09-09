@@ -6,15 +6,15 @@
 @ext:zhangxh-math.texleaf
 ```
 
-TeXLeaf `1.0.0` 的 56 个用户可见设置分为五组：
+TeXLeaf `1.2.1` 的 61 个用户可见设置分为五组：
 
 1. **TeXLeaf · 片段**：22 项；
 2. **TeXLeaf · 文献**：9 项；
 3. **TeXLeaf · AI 写作**：14 项；
-4. **TeXLeaf · 可视化编辑器**：4 项；
+4. **TeXLeaf · 可视化编辑器**：9 项；
 5. **TeXLeaf · 预览**：7 项。
 
-没有单独“高级”组；高级匹配参数归入“片段”。片段、文献、预览以及可视化编辑器中的项目/兼容设置使用 `resource` scope，可以在用户、工作区、工作区文件夹或语言级范围覆盖；全部 14 个 AI 写作设置和 `texleaf.visualEditor.defaultMode` 使用 `application` scope，只能在用户或当前 Profile 层配置。工作区、工作区文件夹和 `.vscode/settings.json` 不能开启 AI、重定向目标、切换 Provider/模型，或修改防抖与发送长度等费用相关参数。数组和对象较适合在 `settings.json` 中编辑。
+没有单独“高级”组；高级匹配参数归入“片段”。片段、文献、预览以及可视化编辑器中的项目/兼容/缩放设置使用 `resource` scope，可以在用户、工作区、工作区文件夹或语言级范围覆盖；全部 14 个 AI 写作设置和 `texleaf.visualEditor.defaultMode` 使用 `application` scope，只能在用户或当前 Profile 层配置。工作区、工作区文件夹和 `.vscode/settings.json` 不能开启 AI、重定向目标、切换 Provider/模型，或修改防抖与发送长度等费用相关参数。数组和对象较适合在 `settings.json` 中编辑。
 
 ## TeXLeaf · 片段
 
@@ -86,7 +86,7 @@ TeXLeaf `1.0.0` 的 56 个用户可见设置分为五组：
 
 命令名可以带或不带开头反斜杠，必须是安全的 LaTeX 命令名；星号形式自动兼容。
 
-引用查询不是额外设置项。1.0.0 固定搜索 citation key、标题、作者、年份、DOI 和 ISBN，不搜索期刊/出版物、摘要、标签或笔记，也不做拼写纠错。多词先规范化、去重，再按 AND 跨字段匹配；排序依次偏好精确原始 key、紧凑 key/前缀、精确 DOI/ISBN、全词/词首和普通子串，相关度相同时才偏好 bibliography 来源。TeXLeaf 对 bibliography 与 Zotero 全库快照本地匹配、排序后，最多把 100 条交给原生 Suggest；继续输入会针对全库重新计算，而不会受上一轮前 100 条限制。键入每个字符不会请求 Zotero；首次加载、缓存过期、相关设置变化或手动刷新才更新本地快照。
+引用查询不是额外设置项。当前版本固定搜索 citation key、标题、作者、年份、DOI 和 ISBN，不搜索期刊/出版物、摘要、标签或笔记，也不做拼写纠错。多词先规范化、去重，再按 AND 跨字段匹配；排序依次偏好精确原始 key、紧凑 key/前缀、精确 DOI/ISBN、全词/词首和普通子串，相关度相同时才偏好 bibliography 来源。TeXLeaf 对 bibliography 与 Zotero 全库快照本地匹配、排序后，最多把 100 条交给原生 Suggest；继续输入会针对全库重新计算，而不会受上一轮前 100 条限制。键入每个字符不会请求 Zotero；首次加载、缓存过期、相关设置变化或手动刷新才更新本地快照。
 
 示例：
 
@@ -157,7 +157,7 @@ Windows 微软拼音在中文模式下会优先使用 `Ctrl+.` 切换中英文�
 
 增量重映射已证明未受影响的问题会保留稳定 lineage ID，同时更新当前 fingerprint、文档版本、范围和 UTF-16 offset。已渲染的树节点或 Quick Fix 因而不会仅因前方文字改变导致的安全平移而误报过期；每次应用仍重新验证 exact `original`、当前范围和 editable prose。真正失效的旧节点会刷新树、装饰线与状态，并只在状态栏短暂提示，不弹信息通知，也不播放音效。“应用全部”在确认后按捕获的稳定 ID 从最新安全状态重新解析建议；等价 state 对象刷新不会误失败，正文版本已变、任一捕获问题已移除/失效/无法唯一解析，或者范围、原文或重叠校验失败时仍整批停止。确认后才出现的其他问题不会被纳入本批修改。
 
-校验后的问题会在当前 Profile/扩展宿主的私有 `globalStorage` 跨关闭文档和 VS Code 重启恢复；它不写工作区、不随 Settings Sync 同步，也不保存论文全文。只有完整源码 UTF-16 长度与 SHA-256 和快照完全一致时才按原 offset 逐条复核 `original` 与 editable prose；外部改动、hash/长度不匹配或单条验证失败会 fail closed 丢弃并要求重检，不跨源搜索相同短语。单文档最多 2048 条、单记录 2 MiB，每 Profile 最多 256 个文档记录和 32 MiB；pending、请求状态与本次会话忽略不持久化。详细格式和清除语义见 [[AI 写作助手|AI-Writing#本机问题恢复与存储边界]]。
+校验后的问题会在当前 Profile/扩展宿主的私有 `globalStorage` 跨关闭文档和 VS Code 重启恢复；它不写工作区、不随 Settings Sync 同步，也不保存论文全文。只有完整源码 UTF-16 长度与 SHA-256 和快照完全一致时才按原 offset 逐条复核 `original` 与 editable prose；外部改动、hash/长度不匹配或单条验证失败会 fail closed 丢弃并要求重检，不跨源搜索相同短语。单文档最多 2048 条、单记录 2 MiB，每 Profile 最多 261 个文档记录和 32 MiB；pending、请求状态与本次会话忽略不持久化。详细格式和清除语义见 [[AI 写作助手|AI-Writing#本机问题恢复与存储边界]]。
 
 ## TeXLeaf · 可视化编辑器
 
@@ -166,9 +166,17 @@ Windows 微软拼音在中文模式下会优先使用 `Ctrl+.` 切换中英文�
 | `texleaf.project.rootFile` | `""` | 可选的工作区文件夹相对主 TeX 文件，例如 `thesis/main.tex`。留空时按 `% !TEX root`、`documentclass` 和唯一反向 include 保守识别；显式值无效时不会继续猜测其他根 |
 | `texleaf.visualEditor.defaultMode` | `"visual"` | `.tex` 默认使用 `visual` 可视化编辑器或 `source` 源码编辑器；只修改当前用户/Profile 的 `.tex` 编辑器关联 |
 | `texleaf.visualEditor.providerCompletions` | `true` | 在可视化和同标签页源码模式中桥接 TeXLeaf、LaTeX Workshop 等 VS Code Completion Provider 的安全普通候选与常见 Snippet |
-| `texleaf.visualEditor.latexWorkshopCompatibility` | `true` | 保存、编译、查看 PDF 和 SyncTeX 时复用 LaTeX Workshop 的公开命令与当前根文件，不要求切到原生编辑器 |
+| `texleaf.visualEditor.latexWorkshopCompatibility` | `true` | 复用 Workshop 已加载运行时与配方，必要时回退公开命令和临时原生上下文 |
+| `texleaf.visualEditor.syntaxTheme` | `followVsCode` | 跟随 VS Code TextMate 与安全的 LaTeX grammar；`fixedPrimer` 使用内置浅/深配色。 |
+| `texleaf.visualEditor.compatibilityMode` | `basic` | 标准模式；`maximum` 启用本机 TeX 增强图形预览。 |
+| `texleaf.visualEditor.texBinPath` | 空 | 本机 TeX 可执行文件目录；留空自动查找。 |
+| `texleaf.visualEditor.graphCacheLimitMB` | `128`，`16–2048` | 图形磁盘缓存容量（MiB），菜单可清理。 |
+| `texleaf.visualEditor.previewZoomPercent` | `150`，`50–400` | 增强图形默认缩放（%），立即应用，重置返回该值。 |
 
-`texleaf.project.rootFile`、`providerCompletions` 和 `latexWorkshopCompatibility` 使用 `resource` scope；`defaultMode` 使用 `application` scope。旧测试配置中可能残留 `texleaf.visualEditor.renderFormulas`，该设置已经退役并被忽略：可视化模式始终渲染能够安全解析的公式，需要完整源码时使用工具栏“源码”或把 `defaultMode` 设为 `source`。
+
+`texleaf.project.rootFile`、`providerCompletions`、`latexWorkshopCompatibility`、`compatibilityMode` 和 `previewZoomPercent` 使用 `resource` scope；`syntaxTheme` 使用 `window` scope；`texBinPath` 与 `graphCacheLimitMB` 使用 `machine` scope；`defaultMode` 使用 `application` scope。旧测试配置中可能残留 `texleaf.visualEditor.renderFormulas`，该设置已经退役并被忽略：可视化模式始终渲染能够安全解析的公式，需要完整源码时使用工具栏“源码”或把 `defaultMode` 设为 `source`。
+
+增强图形默认 150%，缩小/放大范围 50–400%，重置回到 `previewZoomPercent`；修改设置立即应用，仅影响显示。图形缓存默认 128 MiB，菜单可清理；标准模式不启动 TeX，增强模式需本机工具与宏包。quiver 编辑界面和 KaTeX 本地打包，无独立远程渲染或宏定义设置。
 
 编辑器模式、根文件判定、环境展开、逻辑行导航和 LaTeX Workshop 协作见 [[可视化编辑器|Visual-Editor]]。
 

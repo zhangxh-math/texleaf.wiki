@@ -203,6 +203,12 @@ TeXLeaf 的 GPLv3 只覆盖 TeXLeaf 项目有权授权的材料。CodeMirror 6�
 
 如果实际复制、修改或分发了 TeXLeaf 覆盖的代码，仅写模糊的“受到启发”不足以代替 `NOTICE` 规定的项目名称、原作者和原仓库地址。
 
+## 1.2.1 实际嵌入的 quiver 与 KaTeX
+
+这里实际嵌入了 [q.uiver.app](https://q.uiver.app/) / [varkor/quiver](https://github.com/varkor/quiver) 1.7.0 的代码，上游提交为 `2f289ecbae9b7e5a473e04b924750c538ed5c4cf`，原作者版权为 `Copyright (c) 2018 varkor`，使用 MIT License。TeXLeaf 维护本地汉化与集成补丁，并保留 quiver 和 KaTeX 0.18.1 的原许可证；这是实际代码集成，不只是交互参考。
+
+quiver 的原许可证随源码保存在 `vendor/quiver/LICENSE`，发行包保存在 `dist/quiver/LICENSE`；KaTeX 的原许可证分别为 `vendor/quiver/KaTeX/LICENSE` 和 `dist/quiver/KaTeX/LICENSE`，版权为 `Copyright (c) 2013-2020 Khan Academy and other contributors`。固定来源与本地补丁说明同时随 `UPSTREAM.md` 提供。根目录 GPL-3.0-only、NOTICE 合理署名及用户文档输出例外完整保留，第三方原许可证继续适用。
+
 ## 相关页面
 
 - [[首页|Home]]

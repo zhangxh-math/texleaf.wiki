@@ -1,6 +1,6 @@
 # 可视化编辑器
 
-TeXLeaf `1.0.0` 为 `*.tex` 注册正式的 VS Code `CustomTextEditorProvider`。它不是 PDF 编辑器，也不是把 HTML 注入 Monaco 的插件：编辑区由 CodeMirror 6 承载，但所有操作最终仍提交给同一个 VS Code `TextDocument`。
+TeXLeaf `1.2.1` 为 `*.tex` 注册正式的 VS Code `CustomTextEditorProvider`。它不是 PDF 编辑器，也不是把 HTML 注入 Monaco 的插件：编辑区由 CodeMirror 6 承载，但所有操作最终仍提交给同一个 VS Code `TextDocument`。
 
 这意味着可视化编辑器、同标签页源码模式和 VS Code 原生文本编辑器共享：
 
@@ -54,7 +54,7 @@ TeXLeaf `1.0.0` 为 `*.tex` 注册正式的 VS Code `CustomTextEditorProvider`�
 
 | 区域 | 操作 |
 | --- | --- |
-| 编译 | 选择 LaTeX Workshop 构建或本地预览路径；TeXLeaf 不实现 TeX 编译器。 |
+| 编译 | 使用 LaTeX Workshop 的配方与执行器构建完整文档；增强模式本地 TeX 只用于编辑器图形预览。 |
 | PDF | 调用 LaTeX Workshop PDF viewer。 |
 | 源码 / 原生 | 在同标签页源码和 VS Code 原生编辑器之间选择。 |
 | 保存、撤销、重做 | 通过 VS Code 文档 API 执行，不维护第二份历史。 |
@@ -68,6 +68,32 @@ TeXLeaf `1.0.0` 为 `*.tex` 注册正式的 VS Code `CustomTextEditorProvider`�
 | AI | 检查、改写、续写、应用建议或打开原生 Problems。 |
 
 右键菜单提供常用格式、公式、环境、引用和片段入口。所有插入都先验证当前文档版本、选择范围和上下文；过期操作不会写入新版本。
+
+## 标准与增强可视化
+
+工具栏可在标准模式（`basic`，默认）和增强模式（`maximum`）之间切换。标准模式用本地 MathJax 显示常规公式，不启动 TeX；需要本地排版的特殊内容提供黄色模式切换提示。增强模式使用本机 TeX 排版复杂公式、公式内 TikZ、TeX 盒子、Young 图和包含 PDF/位图子图的完整组合 figure，先显示可编辑正文，再逐项补齐图形，并提供进度、取消、失败说明及重试。
+
+增强模式需要可信工作区、本机 TeX 和相应宏包。通常使用 `latex` 与 `dvisvgm`；中文图形需要 `xelatex`、`ctex` 和字体。含外部图片的预览优先用支持 PDF 的 `dvisvgm` 转换，失败后尝试 `pdftocairo`。依赖缺失时保留源码和提示，不自动下载工具。可通过 `texleaf.visualEditor.texBinPath` 指定本机工具目录；完整论文编译仍由 LaTeX Workshop 负责。
+
+图形任务共享并缓存完成结果，切换模式、滚动或普通正文编辑可以复用；图形源码、有效宏、绘图颜色或相关图片内容变化时失效。`texleaf.visualEditor.graphCacheLimitMB` 控制磁盘缓存，默认 128 MiB、范围 16–2048，超限优先清理较久未使用项；可视化菜单可清理缓存，源码与 PDF 不受影响。
+
+增强图形预览默认 **150%**。设置 `texleaf.visualEditor.previewZoomPercent` 可在 **50–400%** 间调整默认值，修改后立即应用；“缩小 / 重置 / 放大”只改变显示，重置返回设置值，新建预览也使用该值，不重新运行 TeX、不改变源码或 PDF。图形卡片、图注、操作按钮和图形引用悬浮使用不透明浅色纸面；保留原图颜色、透明度、位图像素及空实心节点，主题切换无需重新编译。
+
+## 标题、摘要、编号与源码入口
+
+1.2.1 保留 1.2.0 的完整改进：标题、作者、单位居中呈现，摘要独立带框并有源码入口；增强模式可整合可确定的分散文首信息。标题编辑按钮独占上方一行，窄窗不遮挡标题；标题、摘要、空样式命令、计数和布局命令均保留准确的源码入口。连续退格遇到折叠命令、表格或图形时先展开，再逐字删除；显式选中的完整命令仍可删除。
+
+支持安全局部宏、脚注及其悬浮、定理样式、图题、目录、附录，以及章节计数器的字面整数赋值、加法和步进。标题与文献悬浮保留 LaTeX 公式，不解释标题中的 HTML；公式失败时保留红色原始公式，长标题和手写文献保留文字回退。可验证的 LaTeX Workshop 成功编译结果仅在相关源码仍一致时补充编号，过期或来源不明的结果不覆盖当前推断。
+
+可视化属于静态近似。动态宏、精确编号、分页、浮动位置和模板最终排版以 LaTeX Workshop 编译的 PDF 为准。
+
+## Beamer 与输入交互
+
+Beamer 保留帧外框、标题与正文，`columns` / `column` 按正文顺序纵向展开，便于连续编辑。支持局部分组的字号、粗体、斜体、命名颜色，以及可确定的单参数来源说明宏；样式与分栏包装仍可展开源码。普通文本 `\alert` 显示为加粗与可确定的高亮色，独立公式中的 `\alert` 用加粗数学兼容显示。局部作用域与重定义会更新样式，显式换行不再与源码换行叠加成额外空行；真实幻灯片布局仍以 PDF 为准。
+
+Beamer 双向定位复用 LaTeX Workshop 的 SyncTeX 索引与 PDF viewer。普通帧先核验原行的双向记录；无法确认精确位置时，使用本帧结束记录的首个命中，避免跳到上一帧或同帧后续 overlay。显式 fragile/direct 帧，以及可核验的全局 direct 帧，保留准确原行；反向命中普通帧的 `\end{frame}` 时返回帧头，精确正文命中仍保留原位置。可视化位置通过统一 LF 坐标与原 `TextDocument` 的 LF/CRLF 坐标转换，避免 Windows 换行导致偏移累积，不改写文件换行格式。缺少可用 Workshop 运行时组件时沿用原同步路径，不猜测更细的位置。
+
+公式内中文 IME 候选替换、删除与取消后恢复正常输入和退格，即使缺少 composition 结束通知也能由普通按键恢复。展开表格源码及混合文字单元格均支持 Math Preview，位置对齐公式起始处；单元格空格不会误触源码展开。工具栏、右键插入及多行片段自动缩进结果同步写入同一 `TextDocument`，沿用原有保存和撤销历史。
 
 ## 公式的显示与编辑生命周期
 
@@ -205,20 +231,19 @@ itemize、enumerate 和 description 显示可编辑 marker。枚举可识别常�
 
 ### `tikzcd` 交换图
 
-可安全解析的 `tikzcd` 会显示交换图预览。点击 **可视化编辑交换图** 后进入直接操纵编辑器：
+点击 **可视化编辑交换图** 打开内置 quiver 1.7.0 中文编辑器。可选择、拖动节点与箭头，编辑标签、弯曲、颜色、端点和箭头样式，也可放大编辑画布。标准与增强模式均使用浅色交换图卡片，外围文档继续跟随 VS Code 主题。
 
-- 单击节点，编辑其 LaTeX 标签；
-- 从节点中央拖向目标格创建箭头，或使用 **添加箭头**；
-- 选中箭头后编辑标签、方向和常见样式，并可拖动两端重新连接；
-- 添加或删除末行、末列，使用画布缩放、图内撤销和重做；
-- 切换移动模式或按住 `Alt` 拖动节点换格；按住 `Shift` 拖动始终画线；
-- 节点和箭头标签支持 TeXLeaf 片段及 `Ctrl+Space` 补全。
+编辑器直接加载当前 `tikzcd`，不设独立导入、宏定义或导出栏。点击 **应用修改** 将结果写回原位置，可一次撤销；未修改就应用或取消均保持原文。源码中的 `texleaf-quiver-v1` 注释保存 quiver 原生状态，仅在对应图形源码未被外部修改时使用；手动改图后重新解析 TikZ。
 
-点击 **应用交换图修改** 时只重写 `tikzcd` 正文，原环境选项保持不变，并作为一个可撤销文档操作提交。复杂 TikZ 命令、无法静态证明的宏、未支持的高级路径语义或需要精确手写的样式，应使用 **编辑 tikzcd 源码**；最终几何布局和字体仍以真实 TeX 编译结果为准。
+quiver 无法无损导入所有手写 TikZ 选项。未识别的选项会列出提示；修改后应用需要勾选转换确认。需要保留原样时使用 **编辑 tikzcd 源码**。TikZ 无法准确表达的箭头组合会提示调整，不会静默替换样式。
+
+修改主文档图形时按需补充 `\usepackage{quiver}`，与图形修改共用一次撤销；编辑 `\input` 子文件时需自行在主文档加载宏包。完整文档编译需要本机 quiver 1.7 及 TikZ 依赖；增强预览使用随扩展提供的 `quiver.sty`。界面、KaTeX、字体和图标全部本地加载，宏由 TeX 文档管理，不加载远程宏。
+
+这里实际嵌入了 [q.uiver.app](https://q.uiver.app/) / [varkor/quiver](https://github.com/varkor/quiver) 1.7.0 的代码，上游提交为 `2f289ecbae9b7e5a473e04b924750c538ed5c4cf`，原作者版权为 `Copyright (c) 2018 varkor`，使用 MIT License。TeXLeaf 维护本地汉化与集成补丁，并保留 quiver 和 KaTeX 0.18.1 的原许可证；这是实际代码集成，不只是交互参考。
 
 ### 图片
 
-工作区或当前文档目录内的安全本地栅格图片可以预览；动态路径、远程 URL、越界路径和无法证明位于允许根目录内的文件保持源码。TikZ、ytableau 等其他复杂环境是否可预览取决于本地安全预览能力，真实编译仍由 TeX 发行版决定。
+工作区或当前文档目录内的安全本地栅格图片及 PDF/SVG 可以预览；动态路径、远程 URL、越界路径和无法证明位于允许根目录内的文件保持源码。TikZ、ytableau 等其他复杂环境是否可预览取决于本地安全预览能力，真实编译仍由 TeX 发行版决定。
 
 ### Bibliography
 
@@ -376,33 +401,39 @@ AI 队列、局部复检、持久化、费用与隐私见 [[AI 写作助手|AI-W
 
 ## 编译、PDF 与 SyncTeX
 
-`texleaf.visualEditor.latexWorkshopCompatibility=true` 时，工具栏命令会短暂建立 LaTeX Workshop 公开命令所需的原生 TextEditor/selection 上下文，然后恢复可视化面板。
+`texleaf.visualEditor.latexWorkshopCompatibility=true` 时，TeXLeaf 的兼容桥复用 LaTeX Workshop 已加载的运行时模块、编译配方和执行器；运行时结构不兼容时回退到公开命令及必要的临时原生编辑器上下文。PDF 查看、SyncTeX 和编译诊断继续由 LaTeX Workshop 提供。
 
-| 操作 | 实际调用 |
+| 操作 | 桥接路径 |
 | --- | --- |
-| 编译 | `latex-workshop.build` |
-| 查看 PDF | `latex-workshop.view` |
-| 从光标定位 PDF | `latex-workshop.synctex` |
+| 编译 | 优先复用已加载的配方与执行器；必要时回退 `latex-workshop.build`。 |
+| 查看 PDF | 使用 LaTeX Workshop PDF viewer；兼容路径保留 `latex-workshop.view`。 |
+| 从光标定位 PDF | 复用 Workshop SyncTeX 索引和 viewer；保留 `latex-workshop.synctex` 回退。 |
 
-LaTeX Workshop 10.18 的这些命令依赖 `window.activeTextEditor`。兼容桥只使用公开命令，不读取或注入 LaTeX Workshop 私有状态。关闭兼容设置后，请进入“原生”源码编辑器再运行 LaTeX Workshop。
+LaTeX Workshop 10.18 的这些命令依赖 `window.activeTextEditor`。TeXLeaf 的兼容桥复用 LaTeX Workshop 已加载的运行时模块、编译配方和执行器；运行时结构不兼容时回退到公开命令及必要的临时原生编辑器上下文。PDF 查看、SyncTeX 和编译诊断继续由 LaTeX Workshop 提供。关闭兼容设置后，请进入“原生”源码编辑器再运行 LaTeX Workshop。
 
-TeXLeaf 不提供 PDF 编译器、recipe 管理、PDF viewer 或反向 SyncTeX 实现；这些功能的行为、错误和配置以 LaTeX Workshop 为准。
+完整文档的构建配方、编译执行、PDF viewer 与 SyncTeX 索引由 LaTeX Workshop 提供。TeXLeaf 的兼容桥把正反向定位连接到可视化编辑器，并处理普通 Beamer 帧的定位回退与 LF/CRLF 坐标；具体规则见上文“Beamer 与输入交互”。关闭兼容设置后可从原生源码编辑器使用 Workshop。
 
-## 四个设置
+## 九个设置
 
 | 设置 | 默认值 | 说明 |
 | --- | --- | --- |
 | `texleaf.project.rootFile` | 空 | 显式工作区相对主文件；只接受安全、可解析的 `.tex` 路径。 |
 | `texleaf.visualEditor.defaultMode` | `visual` | 普通打开 `.tex` 时使用 TeXLeaf 可视化编辑器或原生 `source`。 |
 | `texleaf.visualEditor.providerCompletions` | `true` | 桥接安全的 VS Code Completion Provider 候选。 |
-| `texleaf.visualEditor.latexWorkshopCompatibility` | `true` | 为 LaTeX Workshop build/view/synctex 建立临时原生上下文。 |
+| `texleaf.visualEditor.latexWorkshopCompatibility` | `true` | 复用 Workshop 运行时模块，必要时回退到公开命令和临时原生上下文。 |
+| `texleaf.visualEditor.syntaxTheme` | `followVsCode` | 跟随 VS Code TextMate 与安全的 LaTeX grammar；`fixedPrimer` 使用内置浅/深配色。 |
+| `texleaf.visualEditor.compatibilityMode` | `basic` | 标准模式；`maximum` 启用本机 TeX 增强图形预览。 |
+| `texleaf.visualEditor.texBinPath` | 空 | 本机 TeX 可执行文件目录；留空自动查找。 |
+| `texleaf.visualEditor.graphCacheLimitMB` | `128`，`16–2048` | 图形磁盘缓存容量（MiB），菜单可清理。 |
+| `texleaf.visualEditor.previewZoomPercent` | `150`，`50–400` | 增强图形默认缩放（%），立即应用，重置返回该值。 |
 
-旧测试配置中可能残留 `texleaf.visualEditor.renderFormulas`。该设置已经退役并被忽略；1.0.0 可视化模式始终显示可安全渲染的公式。需要完整源码时使用工具栏“源码”或将默认模式设为 `source`。
+
+旧测试配置中可能残留 `texleaf.visualEditor.renderFormulas`。该设置已经退役并被忽略；1.2.1 可视化模式始终显示可安全渲染的公式。需要完整源码时使用工具栏“源码”或将默认模式设为 `source`。
 
 ## 性能与安全模型
 
 - Webview CSP 禁止任意脚本、远程资源和内联未授权执行。
-- SVG 只接受 MathJax Worker 的受限结果，并重新使用主题颜色；公式内容不会作为 HTML 执行。
+- MathJax 公式、经安全校验的本地 SVG/PDF 图片和本机 TeX 图形走各自的受限加载路径；公式内容不作为 HTML 执行。增强图形与 quiver 使用浅色纸面，保留原始配色。
 - 主线程只保留有界公式 ID、视口预算、候选数量、消息大小和缓存。
 - Cursor Preview、viewport render、completion、navigation 和 project context 均携带版本/代次；旧结果不能覆盖新文档。
 - 结构扫描、项目图、LaTeX 状态与语法 token 采用增量缓存；遇到不完整状态重新从安全前驱构建，而不是猜测。
@@ -413,7 +444,7 @@ TeXLeaf 不提供 PDF 编译器、recipe 管理、PDF viewer 或反向 SyncTeX �
 
 ### 快速滚动后还有原始公式
 
-先确认安装的是包含快速滚动修复的 1.0.0 构建并 Reload Window。正常行为是停止后最终视口自动补齐；无需再滚一下。若仍复现，请记录文档规模、公式数量、停止位置、是否正在输入，并在 **Output → TeXLeaf** 查找 Worker 超时或公式长度限制。
+先确认安装的是包含快速滚动修复的 1.2.1 构建并 Reload Window。正常行为是停止后最终视口自动补齐；无需再滚一下。若仍复现，请记录文档规模、公式数量、停止位置、是否正在输入，并在 **Output → TeXLeaf** 查找 Worker 超时或公式长度限制。
 
 ### 点击 begin 行仍只出现空白行
 
